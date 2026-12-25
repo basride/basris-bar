@@ -1,4 +1,4 @@
-const CACHE_NAME = 'basris-bar-v5';
+const CACHE_NAME = 'basris-bar-v6';
 const ASSETS = [
   './',
   './index.html',
