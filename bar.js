@@ -128,10 +128,13 @@ async function hikayePaylas(u, btn) {
     ctx.lineWidth = 3;
     ctx.strokeRect(56, 56, W - 112, H - 112);
 
+    // Resmi doğrudan karttaki <img> etiketinden al (uzantı/yol hatasını önler)
+    const kartImg = btn.closest('.kart')?.querySelector('img');
+    const resimYolu = kartImg?.src || (u.resim?.includes('.') ? `img/${u.resim}` : `img/${u.resim}.webp`);
+
     const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = `img/${u.resim}`;
-    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+    img.src = resimYolu;
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Resim yüklenemedi: ' + resimYolu)); });
 
     const oran = Math.min(820 / img.width, 960 / img.height);
     const iw = img.width * oran, ih = img.height * oran;
@@ -161,8 +164,8 @@ async function hikayePaylas(u, btn) {
       a.click();
       URL.revokeObjectURL(a.href);
     }
-  } catch {
-    alert('Görsel hazırlanırken bir sorun oluştu.');
+  } catch (err) {
+    alert('Hata detayı: ' + (err?.message || err));
   } finally {
     span.textContent = eskiYazi;
   }
