@@ -1,0 +1,22 @@
+{
+  "name": "Basri's Bar",
+  "short_name": "Basri's Bar",
+  "description": "Basri's Bar dijital menü ve sipariş",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#141124",
+  "theme_color": "#141124",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "img/logo.webp",
+      "sizes": "192x192",
+      "type": "image/webp"
+    },
+    {
+      "src": "img/logo.webp",
+      "sizes": "512x512",
+      "type": "image/webp"
+    }
+  ]
+}
