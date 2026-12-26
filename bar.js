@@ -100,7 +100,7 @@ function fiyatlariYenile() {
 $$('.dil button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.dil===LANG);b.onclick=()=>{if(b.dataset.dil===LANG)return;try{localStorage.setItem('bar-dil',b.dataset.dil);sessionStorage.setItem('bar-yer',scrollY);sessionStorage.setItem('bar-son',U[su].resim)}catch{}location.reload()}});
 $$('.para button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.para===PARA);b.onclick=()=>{if(b.dataset.para===PARA)return;PARA=b.dataset.para;try{localStorage.setItem('bar-para',PARA)}catch{}fiyatlariYenile()}});
 fiyatlariYenile();
-/* ---- mekânda paylaş: vitrin ve menü kartları için 9:16 hikâye kartı ---- */
+/* ---- mekânda paylaş: sadece menü kartları için 9:16 hikâye kartı ---- */
 async function hikayePaylas(u, btn) {
   if (!u) return;
   const span = btn.querySelector('span') || btn;
@@ -128,7 +128,7 @@ async function hikayePaylas(u, btn) {
     ctx.lineWidth = 3;
     ctx.strokeRect(56, 56, W - 112, H - 112);
 
-    // Düzeltme: u.resim zaten 'img/...' şeklinde geldiği için tekrar 'img/' eklenmez
+    // Düzeltme: u.resim zaten 'img/...' olduğu için tekrar 'img/' eklenmez
     const kartImg = btn.closest('.kart')?.querySelector('.kahraman img');
     const resimYolu = kartImg?.src || u.resim;
 
@@ -177,19 +177,7 @@ async function hikayePaylas(u, btn) {
 (() => {
   const paylasIkon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`;
 
-  // 1) Vitrinde sağ alt / .bilgi altına düzgün yerleştir
-  const bilgi = document.querySelector('.bilgi');
-  if (bilgi && !document.querySelector('#vitrin-paylas')) {
-    const btn = document.createElement('button');
-    btn.id = 'vitrin-paylas';
-    btn.type = 'button';
-    btn.className = 'paylas-btn vitrin-paylas';
-    btn.innerHTML = `${paylasIkon}<span>${kac(T('Hikâyende paylaş'))}</span>`;
-    btn.onclick = () => hikayePaylas((typeof A !== 'undefined' && A?.u) ? A.u : U[su || 0], btn);
-    bilgi.after(btn);
-  }
-
-  // 2) Menü kartlarının içine ortalı ve şık ekle
+  // Sadece menü kartlarının içine ekle
   document.querySelectorAll('.kart').forEach((k, i) => {
     const u = U[i];
     if (!u || k.querySelector('.paylas-btn')) return;
