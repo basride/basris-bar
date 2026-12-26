@@ -239,3 +239,44 @@ a{color:inherit}:focus-visible{outline:3px solid currentColor;outline-offset:3px
 .paylas-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 16px;border-radius:99px;background:#fff2;color:#fff;border:1px solid #fff4;font-size:13.5px;font-weight:600;backdrop-filter:blur(6px);transition:background .2s,transform .2s;margin-top:10px;cursor:pointer}
 .paylas-btn:hover{background:#fff3;transform:translateY(-1px)}
 .paylas-btn svg{width:15px;height:15px}
+/* ---- paylaş butonu hizalaması ---- */
+.kart .paylas-btn{align-self:center;margin-top:12px;width:100%;justify-content:center}
+.vitrin-paylas{position:absolute;left:var(--yan);bottom:20px;z-index:6}
+
+/* ---- mobil sürüm iyileştirmeleri ---- */
+@media(max-width:620px){
+  /* Üst çubuk: sıkışmayı önle, bardak ikonunu küçük ekranda gizle */
+  .us{padding:8px 12px;gap:6px}
+  .ust .marka.lg{width:54px;height:38px}
+  .ust .marka.lg img{width:52px;top:-3px}
+  .dil button{min-width:28px;height:30px;font-size:12px}
+  .para{padding:2px;margin-left:0}
+  .para button{min-width:24px;height:24px;font-size:12px}
+  .us .dg{min-height:36px;padding:0 11px;font-size:13px;gap:5px}
+  .bardak-dolum{display:none}
+
+  /* Vitrin paylaş butonu mobilde normal akışta dursun */
+  .vitrin-paylas{position:relative;left:auto;bottom:auto;margin:0 0 18px;width:100%;justify-content:center}
+
+  /* Menü filtreleri ve arama: mobilde yatay kaydırmalı şık satır */
+  .sg{width:100%;align-items:stretch}
+  .menu-ara{width:100%}
+  .sz{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .sz::-webkit-scrollbar{display:none}
+  .sz button{flex:none;min-height:38px;padding:0 14px;font-size:13.5px}
+
+  /* Menü kartları: mobilde daha dengeli boşluklar */
+  .kart{border-radius:24px;padding:18px}
+  .kart .kr{height:300px}
+  .kart .al{flex-wrap:wrap}
+  .kart .al .dg{min-height:44px;font-size:14px}
+
+  /* Sepet ve dokunma kolaylığı */
+  .sepet{width:100vw}
+  .sepet header,.sepet footer{padding:16px}
+  .sepet ul{padding:0 16px}
+  .odeme-sec button{min-height:42px}
+  .wifi-kutu{flex-direction:column;align-items:stretch;text-align:center}
+  .wifi-kutu .dg{width:100%}
+  .etk-butonlar .dg{flex:1}
+}
