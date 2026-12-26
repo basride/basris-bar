@@ -114,8 +114,8 @@ async function hikayePaylas(u, btn) {
     const ctx = c.getContext('2d');
 
     const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, u.ust || u.zemin || '#1c1410');
-    bg.addColorStop(1, u.alt || '#141124');
+    bg.addColorStop(0, u.renk?.[0] || '#1c1410');
+    bg.addColorStop(1, u.renk?.[1] || '#141124');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
@@ -128,13 +128,16 @@ async function hikayePaylas(u, btn) {
     ctx.lineWidth = 3;
     ctx.strokeRect(56, 56, W - 112, H - 112);
 
-    // Resmi doğrudan karttaki <img> etiketinden al (uzantı/yol hatasını önler)
-    const kartImg = btn.closest('.kart')?.querySelector('img');
-    const resimYolu = kartImg?.src || (u.resim?.includes('.') ? `img/${u.resim}` : `img/${u.resim}.webp`);
+    // Düzeltme: u.resim zaten 'img/...' şeklinde geldiği için tekrar 'img/' eklenmez
+    const kartImg = btn.closest('.kart')?.querySelector('.kahraman img');
+    const resimYolu = kartImg?.src || u.resim;
 
     const img = new Image();
     img.src = resimYolu;
-    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Resim yüklenemedi: ' + resimYolu)); });
+    await new Promise((res, rej) => {
+      img.onload = res;
+      img.onerror = () => rej(new Error('Resim yüklenemedi: ' + resimYolu));
+    });
 
     const oran = Math.min(820 / img.width, 960 / img.height);
     const iw = img.width * oran, ih = img.height * oran;
@@ -146,7 +149,7 @@ async function hikayePaylas(u, btn) {
 
     ctx.fillStyle = '#ffd84d';
     ctx.font = '600 40px "DM Sans", sans-serif';
-    ctx.fillText(u.ustYazi || u.slogan || 'Taze, buz gibi ve tam kıvamında', W / 2, 1465);
+    ctx.fillText(u.vurgu || 'Taze, buz gibi ve tam kıvamında', W / 2, 1465);
 
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     ctx.font = '500 32px "DM Sans", sans-serif';
@@ -174,20 +177,19 @@ async function hikayePaylas(u, btn) {
 (() => {
   const paylasIkon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`;
 
-  // 1) Vitrinde sol alttaki "Animasyonları kapat" butonunun hemen yanına koy
-  const solAlt = document.querySelector('#sakin')?.parentElement || document.querySelector('.vitrin');
-  if (solAlt && !document.querySelector('#vitrin-paylas')) {
+  // 1) Vitrinde sağ alt / .bilgi altına düzgün yerleştir
+  const bilgi = document.querySelector('.bilgi');
+  if (bilgi && !document.querySelector('#vitrin-paylas')) {
     const btn = document.createElement('button');
     btn.id = 'vitrin-paylas';
     btn.type = 'button';
-    btn.className = 'paylas-btn';
-    btn.style.cssText = 'margin-left:10px;display:inline-flex;vertical-align:middle;';
+    btn.className = 'paylas-btn vitrin-paylas';
     btn.innerHTML = `${paylasIkon}<span>${kac(T('Hikâyende paylaş'))}</span>`;
     btn.onclick = () => hikayePaylas((typeof A !== 'undefined' && A?.u) ? A.u : U[su || 0], btn);
-    solAlt.appendChild(btn);
+    bilgi.after(btn);
   }
 
-  // 2) Menü kartlarının içine ekle
+  // 2) Menü kartlarının içine ortalı ve şık ekle
   document.querySelectorAll('.kart').forEach((k, i) => {
     const u = U[i];
     if (!u || k.querySelector('.paylas-btn')) return;
