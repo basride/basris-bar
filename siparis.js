@@ -42,7 +42,7 @@ $('#cart-undo').onclick=()=>{if(!cartUndo)return;const x=cartUndo;cartAlertClear
 $('#cart-dismiss').onclick=cartAlertClear;
 const cartSnapshot=()=>({items:JSON.parse(JSON.stringify(sepet)),note:servisNot,payment:odemeTip});
 
-function koy(s,n){cartAlertClear();const k=JSON.stringify(s),v=sepet.find(x=>JSON.stringify({...x,n:undefined})===k);v?v.n=Math.min(99,v.n+n):sepet.push({...s,n:Math.min(99,n)});sepetYaz();bildirim(T('{} sepete eklendi.').replace('{}',(n>1?n+' × ':'')+sAd(s)));const b=$('#sepetac');if(!sakin)b.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],350)}
+function koy(s,n){if(window.BB&&!BB.available(s.a!==undefined?"a"+s.a:"i"+s.i)){bildirim(LANG==="en"?"This item is unavailable.":"Bu ürün şu an stokta yok.");return}cartAlertClear();const k=JSON.stringify(s),v=sepet.find(x=>JSON.stringify({...x,n:undefined})===k);v?v.n=Math.min(99,v.n+n):sepet.push({...s,n:Math.min(99,n)});sepetYaz();bildirim(T('{} sepete eklendi.').replace('{}',(n>1?n+' × ':'')+sAd(s)));const b=$('#sepetac');if(!sakin)b.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],350)}
 const notL=(s,K)=>s.a!==undefined?K.notlar.atistirma:K.notlar.icecek;
 const anlat=(s,K=S,z=T,nt=1)=>{
  const u=s.a===undefined&&K.urunler[s.i],ids=nt?(s.not||[]):[],n=ids.map(j=>notL(s,K)[j]);
@@ -72,13 +72,13 @@ function cartOneri(){
  const drinks=sepet.filter(s=>s.a===undefined),snacks=sepet.filter(s=>s.a!==undefined);
  // Pairings come from the existing curated menu, not inferred allergens or promotions.
  if(drinks.length){let score=-1;
-  S.atistirma.forEach((a,k)=>{if(snacks.some(s=>s.a===k))return;
+  S.atistirma.forEach((a,k)=>{if(snacks.some(s=>s.a===k)||window.BB&&!BB.available("a"+k))return;
    const matched=drinks.filter(s=>SO.atistirma[k][3]===SO.urunler[s.i].ad||SO.atistirma[k][4]===SO.urunler[s.i].ad);
    const points=matched.reduce((n,s)=>n+s.n,0);
    if(points>0&&points>score){score=points;best={a:k,name:a[0],image:a[5],price:a[2],match:U[matched[0].i].ad}}
   })
  }else if(snacks.length){
-  const pairs=snacks.map(s=>({s,i:SO.urunler.findIndex(u=>u.ad===SO.atistirma[s.a][4]&&!u.icinde)})).filter(x=>x.i>=0).sort((a,b)=>Number(favlar.includes(b.i))-Number(favlar.includes(a.i)));
+  const pairs=snacks.map(s=>({s,i:SO.urunler.findIndex(u=>u.ad===SO.atistirma[s.a][4]&&!u.icinde)})).filter(x=>x.i>=0&&(!window.BB||BB.available("i"+x.i))).sort((a,b)=>Number(favlar.includes(b.i))-Number(favlar.includes(a.i)));
   if(pairs.length){const {s,i}=pairs[0],u=U[i];best={i,name:u.ad,image:u.kucuk||u.resim,price:u.fiyat,match:S.atistirma[s.a][0]}}
  }
  el.hidden=!best;if(!best){el.replaceChildren();return}
