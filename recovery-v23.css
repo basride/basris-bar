@@ -1,0 +1,29 @@
+@media(min-width:851px){.sidebar{overflow-y:auto;scrollbar-width:thin}.sidebar nav{flex-shrink:0}}
+.bk-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+.bk-summary{display:flex;flex-direction:column;background:linear-gradient(120deg,#26242a,var(--card));border-top:2px solid var(--gold);gap:8px}
+.bk-summary>strong{font-size:clamp(1.2rem,2vw,1.65rem);letter-spacing:-.03em}
+#recovery p{line-height:1.55;margin:5px 0 12px;font-size:.87rem}
+#bk-counts{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:auto;padding-top:16px;gap:8px}
+#bk-counts span{display:grid;gap:4px;color:var(--muted);font-size:.78rem}
+#bk-counts b{font-size:1.3rem;color:var(--text)}
+.bk-export{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bk-export label{display:grid;gap:6px;min-width:0;color:var(--muted);font-size:.8rem}
+.bk-export label:first-of-type,.bk-export h2{grid-column:1/-1}
+.bk-export select{width:100%;min-width:0;font-size:.84rem}
+.bk-actions,.bk-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.bk-export .bk-actions{align-self:end}
+#recovery .bk-actions button{font-size:.81rem;padding:10px 12px}
+#recovery #bk-msg{color:var(--green);margin:12px 0}
+#recovery #bk-msg.error{color:var(--red)}
+.bk-row{justify-content:space-between;padding:15px 0;border-top:1px solid var(--line);font-size:.9rem}
+.bk-row small{display:block;color:var(--muted);margin-top:4px;font-size:.8rem}
+#recovery summary{cursor:pointer;color:var(--gold);font-size:.86rem;padding:14px 0 0;border-top:1px solid var(--line)}
+#recovery details p{color:var(--muted);margin-top:10px}
+#bk-confirm{width:min(540px,94vw)}
+#bk-changes{max-height:40vh;overflow:auto;margin:12px 0}
+#bk-changes .bk-row{overflow-wrap:anywhere;gap:4px}
+#bk-changes span{color:var(--gold)}
+#bk-confirm .bk-actions{justify-content:flex-end}
+@media(max-width:1250px){.bk-export{grid-template-columns:1fr}.bk-actions button{flex:1}}
+@media(max-width:740px){.bk-grid{grid-template-columns:1fr}#recovery .bk-actions{width:100%}#recovery .bk-actions button{white-space:normal;min-height:42px}.bk-row{gap:12px}#bk-confirm{padding:15px}}
+
