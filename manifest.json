@@ -9,14 +9,18 @@
   "lang": "tr",
   "icons": [
     {
-      "src": "img/logo.webp",
-      "sizes": "192x192",
-      "type": "image/webp"
+      "src": "img/logo-k.webp",
+      "sizes": "300x300",
+      "type": "image/webp",
+      "purpose": "any"
     },
     {
       "src": "img/logo.webp",
-      "sizes": "512x512",
-      "type": "image/webp"
+      "sizes": "900x900",
+      "type": "image/webp",
+      "purpose": "any"
     }
-  ]
+  ],
+  "id": "./",
+  "scope": "./"
 }

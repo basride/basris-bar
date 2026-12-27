@@ -1,50 +1,24 @@
-const CACHE_NAME = 'basris-bar-v11-1';
-const ASSETS = [
-  './',
-  './index.html',
-  './stil.css?v=11',
-  './icerik.js?v=11',
-  './dil.js?v=11',
-  './motor.js?v=11',
-  './efekt.js?v=11',
-  './zaman.js?v=11',
-  './siparis.js?v=11',
-  './bar.js?v=11',
-  './manifest.json'
-];
-
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k.startsWith('basris-bar-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
-  const url = new URL(e.request.url);
-  const appFile = e.request.mode === 'navigate' || /\.(js|css|html|json)$/.test(url.pathname);
-  const get = async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(e.request);
-    const network = async () => {
-      const response = await fetch(e.request);
-      if (response.ok) await cache.put(e.request, response.clone()).catch(() => {});
-      return response;
-    };
-    if (appFile) {
-      try { return await network(); } catch { return cached || (e.request.mode === 'navigate' ? await cache.match('./index.html') : null) || Response.error(); }
-    }
-    return cached || await network().catch(() => Response.error());
-  };
-  e.respondWith(get());
+/* Basri's Bar v1.2: atomic app-shell installation and offline images. */
+const CACHE_NAME='basris-bar-v12-1';
+const CORE=['./','./index.html','./stil.css?v=12','./icerik.js?v=12','./dil.js?v=12','./motor.js?v=12','./efekt.js?v=12','./zaman.js?v=12','./siparis.js?v=12','./bar.js?v=12','./manifest.json'];
+const IMAGES=["./img/a-brownie.webp", "./img/a-cips.webp", "./img/a-kurabiye.webp", "./img/a-meyve.webp", "./img/a-patates.webp", "./img/a-peynir.webp", "./img/a-sogan.webp", "./img/a-tavuk.webp", "./img/a-zeytin.webp", "./img/ananas-b.webp", "./img/ananas.webp", "./img/bardak0.webp", "./img/bardak1.webp", "./img/bardak2.webp", "./img/bardak3.webp", "./img/bardak4.webp", "./img/bardak5.webp", "./img/buz-b.webp", "./img/buz.webp", "./img/cekirdek-b.webp", "./img/cekirdek.webp", "./img/cephe-k.webp", "./img/cephe.webp", "./img/cikolata-b.webp", "./img/cikolata.webp", "./img/cilek-b.webp", "./img/cilek.webp", "./img/damla-b.webp", "./img/damla.webp", "./img/filiz-b.webp", "./img/filiz.webp", "./img/k-aperol.webp", "./img/k-blue.webp", "./img/k-espresso.webp", "./img/k-margarita.webp", "./img/k-mojito.webp", "./img/k-negroni.webp", "./img/k-pina.webp", "./img/k-sex.webp", "./img/k-white.webp", "./img/kabuk-b.webp", "./img/kabuk.webp", "./img/karamel-b.webp", "./img/karamel.webp", "./img/kiraz-b.webp", "./img/kiraz.webp", "./img/kk-aperol.webp", "./img/kk-blue.webp", "./img/kk-espresso.webp", "./img/kk-margarita.webp", "./img/kk-mojito.webp", "./img/kk-negroni.webp", "./img/kk-pina.webp", "./img/kk-sex.webp", "./img/kk-white.webp", "./img/kucuk0.webp", "./img/kucuk1.webp", "./img/kucuk2.webp", "./img/kucuk3.webp", "./img/kucuk4.webp", "./img/kucuk5.webp", "./img/lime-b.webp", "./img/lime.webp", "./img/limon-b.webp", "./img/limon.webp", "./img/logo-k.webp", "./img/logo.webp", "./img/mango-b.webp", "./img/mango.webp", "./img/mangokup-b.webp", "./img/mangokup.webp", "./img/mersin-b.webp", "./img/mersin.webp", "./img/portakal-b.webp", "./img/portakal.webp", "./img/rulo-b.webp", "./img/rulo.webp", "./img/yaprak-b.webp", "./img/yaprak.webp"];
+const SCOPE=new URL(self.registration.scope),coreURLs=new Set(CORE.map(x=>new URL(x,SCOPE).href));
+self.addEventListener('install',e=>{e.waitUntil((async()=>{
+  const cache=await caches.open(CACHE_NAME);
+  await cache.addAll(CORE.map(x=>new Request(new URL(x,SCOPE),{cache:'reload'})));
+  // Cached images are best effort: an individual missing image must not break the app shell.
+  for(let i=0;i<IMAGES.length;i+=8)await Promise.allSettled(IMAGES.slice(i,i+8).map(x=>cache.add(new Request(new URL(x,SCOPE),{cache:'reload'}))));
+  await self.skipWaiting();
+})())});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('basris-bar-')&&k!==CACHE_NAME).map(k=>caches.delete(k)));await self.clients.claim()})())});
+self.addEventListener('fetch',e=>{
+  const req=e.request,url=new URL(req.url);if(req.method!=='GET'||url.origin!==SCOPE.origin||!url.pathname.startsWith(SCOPE.pathname))return;
+  const nav=req.mode==='navigate';e.respondWith((async()=>{
+    const cache=await caches.open(CACHE_NAME),cached=await cache.match(req);
+    const network=async()=>{const response=await fetch(req,nav?{cache:'no-cache'}:undefined);if(response.ok)await cache.put(req,response.clone()).catch(()=>{});return response};
+    // Page navigation is network-first; known versioned assets/images are cache-first.
+    if(nav){try{return await network()}catch{return cached||await cache.match(new URL('./index.html',SCOPE))||Response.error()}}
+    if(coreURLs.has(url.href)||url.pathname.includes('/img/'))return cached||await network().catch(()=>Response.error());
+    try{return await network()}catch{return cached||Response.error()}
+  })());
 });
