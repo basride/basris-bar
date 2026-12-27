@@ -6,11 +6,11 @@ const renk=u=>`--a:${u.renk[0]};--b:${u.renk[1]};--d:${u.renk[2]};--v:${u.renk[3
 const etiket=u=>S.logo&&!u.etiketsiz&&!OY?`<img class="etiket" src="${S.logoKucuk||S.logo}" alt="" draggable="false">`:S.etiket&&!u.etiketsiz?`<svg class="etiket" viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="${S.etiket[0]?40:62}" text-anchor="middle" textLength="${S.etiket[0]?'':''}" font-family="Anton,Impact" font-size="${Math.min(21,88/Math.max(1,S.etiket[0].length)/.5)}" fill="${S.etiket[2]}">${kac(S.etiket[0])}</text><text x="50" y="70" text-anchor="middle" font-family="Anton,Impact" font-size="${Math.min(32,80/S.etiket[1].length/.46)}" fill="#1d1a1d">${kac(S.etiket[1])}</text></svg>`.replace(/ textLength=""/,''):'';
 /* etiketli bardak: açılışta ve sayfa altında */
 const bardak=(u,c='',s='')=>`<span class="by ${c}" style="${s}"><img src="${u.resim}" alt="">${S.logo?etiket(u):''}</span>`;
-const urun=(u,ek='')=>`<div class="kahraman" ${ek}><img src="${u.resim}" alt="" draggable="false" ${u.boy?`style="height:${u.boy}%"`:''}>${etiket(u)}</div>`;
+const urun=(u,ek='',lazy=false)=>`<div class="kahraman" ${ek}><img src="${u.resim}" alt="" draggable="false" ${lazy?'loading="lazy" decoding="async"':''} ${u.boy?`style="height:${u.boy}%"`:''}>${lazy?etiket(u).replace('<img ','<img loading="lazy" decoding="async" '):etiket(u)}</div>`;
 /* ürün grupları (icerik.js içinde gruplar yoksa hepsi tek gruptur) */
 let G=S.gruplar?S.gruplar[0][0]:'';const LI=()=>U.map((u,i)=>i).filter(i=>!G||(U[i].grup||S.gruplar[0][0])===G);
-/* Animasyonlar hep açık başlar; bilgisayarında animasyonları kapatmış ziyaretçiye kapatma düğmesi çıkar */
-const azHareket=matchMedia('(prefers-reduced-motion:reduce)').matches;let sakin=false;try{sakin=azHareket&&localStorage.getItem('hareket')==='0'}catch{}
+/* Azaltılmış hareket tercihini varsayılan olarak uygula; ziyaretçi değiştirebilir. */
+const azHareket=matchMedia('(prefers-reduced-motion:reduce)').matches;let sakin=azHareket;try{sakin=azHareket&&localStorage.getItem('hareket')!=='1'}catch{}
 document.documentElement.classList.toggle('sakin',sakin);
 
 /* uçuşan parçaların yerleri: x,y (merkeze göre %), boy, derinlik, bulanık mı */
@@ -56,4 +56,4 @@ const yan=$('.kayan div'),seritYaz=()=>{const s=LI().map(i=>U[i]).map(u=>`<span 
  const kap=yan.parentNode;let x=0,hiz=0,sy=scrollY,tx=null,son=0;kap.onpointerdown=e=>{tx=e.clientX;kap.setPointerCapture(e.pointerId)};kap.onpointermove=e=>{if(tx!==null){hiz=tx-e.clientX;x+=hiz;tx=e.clientX}};kap.onpointerup=kap.onpointercancel=()=>tx=null;
  const ak=n=>{const d=Math.min(50,n-son)/16.7;son=n;hiz=hiz*.93+(sakin?0:(scrollY-sy)*.05);sy=scrollY;if(tx===null)x+=((sakin?0:1.6)+hiz)*d;const b=yan.scrollWidth/3;if(b){x=((x%b)+b)%b;yan.style.transform=`translate3d(${-x}px,0,0) skewX(${sakin?0:Math.max(-9,Math.min(9,-hiz*.5))}deg)`}requestAnimationFrame(ak)};requestAnimationFrame(ak)}
 function ac(){A=kur(U[0],0);tak(A);setTimeout(()=>efektBasla(U[0]),sakin?0:S.acilis?3300:1300);yaz(U[0]);ciz(0);dolu();document.fonts?.ready.then(()=>olc(A));requestAnimationFrame(don);
- /* sonraki görseller beklemesin */setTimeout(()=>U.forEach(u=>{[u.resim,u.karanlik].forEach(r=>{if(r)new Image().src=r});u.ucusan.forEach(r=>new Image().src='img/'+r+'.webp')}),900)}
+ /* sonraki görseller beklemesin */setTimeout(()=>{const l=LI();[l[1],l[l.length-1]].filter(i=>i!==undefined).forEach(i=>{const u=U[i];new Image().src=u.resim;u.ucusan.forEach(r=>new Image().src='img/'+r+'.webp')})},900)}

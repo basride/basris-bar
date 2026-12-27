@@ -12,6 +12,6 @@ const indirim=s=>S.firsat&&s.a===undefined&&(!U[s.i].icinde||s.tarif)&&DR().firs
 const wa=t=>S.whatsapp?'https://wa.me/'+S.whatsapp+'?text='+encodeURIComponent(t):'#';
 /* grup sırası akşam değişir; bu yüzden her içeceğe kendi grubunu yazarız */
 U.forEach(u=>u.grup??=S.gruplar[0][0]);
-let masa='';try{masa=localStorage.getItem('bar-masa')||''}catch{}
-const _masaPrm=(PRM.get('masa')||'').replace(/\D/g,'');if(_masaPrm){masa=_masaPrm;try{localStorage.setItem('bar-masa',masa)}catch{}}
+let masa='';try{masa=(localStorage.getItem('bar-masa')||'').replace(/\D/g,'').slice(0,3).replace(/^0+/,'')}catch{}
+const _masaPrm=PRM.get('masa')||'';if(/^[1-9]\d{0,2}$/.test(_masaPrm)){masa=_masaPrm;try{localStorage.setItem('bar-masa',masa)}catch{}}
 const masaYazi=()=>masa?`Masa ${masa}: `:'';

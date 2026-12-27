@@ -274,3 +274,17 @@ a{color:inherit}:focus-visible{outline:3px solid currentColor;outline-offset:3px
   .wifi-kutu .dg{width:100%}
   .etk-butonlar .dg{flex:1}
 }
+
+/* V1.1: accessible search feedback and live price card */
+#menu-bos{padding:20px;text-align:center;border:1px dashed currentColor;border-radius:12px}
+#menu-bos[hidden]{display:none}
+.kartp .canli-menu{background:#fff6e6;color:#1c1410;padding:clamp(20px,5vw,54px);border-radius:18px}
+.canli-menu .canli-logo{display:block;width:min(100px,28vw);margin:0 auto 14px}
+.canli-menu h2{text-align:center;font-size:clamp(26px,6vw,46px)}
+.canli-menu h3{margin:26px 0 8px;color:#96392f}
+.canli-menu ul{padding:0;margin:0;list-style:none}
+.canli-menu li{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #d9c9b7}
+.canli-menu li small{display:block;margin-top:4px;line-height:1.35;color:#614c40}
+.canli-menu li>b{white-space:nowrap}
+.canli-menu p{margin:24px 0 0;font-size:13px}
+.perde .acilis-atla{position:absolute;right:16px;bottom:16px;z-index:10;background:#fff;color:#1c1410}
