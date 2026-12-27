@@ -1,15 +1,15 @@
-const CACHE_NAME = 'basris-bar-v11';
+const CACHE_NAME = 'basris-bar-v11-1';
 const ASSETS = [
   './',
   './index.html',
-  './stil.css',
-  './icerik.js',
-  './dil.js',
-  './motor.js',
-  './efekt.js',
-  './zaman.js',
-  './siparis.js',
-  './bar.js',
+  './stil.css?v=11',
+  './icerik.js?v=11',
+  './dil.js?v=11',
+  './motor.js?v=11',
+  './efekt.js?v=11',
+  './zaman.js?v=11',
+  './siparis.js?v=11',
+  './bar.js?v=11',
   './manifest.json'
 ];
 
