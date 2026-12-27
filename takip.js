@@ -4,7 +4,7 @@
  const fmt=t=>t?new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}):'';
  let data=null,loading=false,online=false,sending=null,lastSig='',generation=0;
  function connection(ok,msg){online=ok;$('track-status').className='connection '+(ok?'online':'offline');$('track-status').querySelector('span').textContent=msg;renderButtons()}
- function unavailable(title,copy){data=null;$('details').hidden=true;$('unavailable').hidden=false;$('error-title').textContent=title;$('error-copy').textContent=copy;connection(false,'Takip bağlantısı');clearLast()}
+ function unavailable(title,copy){data=null;lastSig='';$('items').replaceChildren();$('bill-items').replaceChildren();$('steps').replaceChildren();$('details').hidden=true;$('unavailable').hidden=false;$('error-title').textContent=title;$('error-copy').textContent=copy;connection(false,'Takip bağlantısı');clearLast()}
  function clearLast(){try{if(sessionStorage.getItem('bb-last')===token){sessionStorage.removeItem('bb-last');sessionStorage.removeItem('bb-last-table')}}catch{}}
  function remember(r){try{const t=JSON.parse(sessionStorage.getItem('bb-table')||'null');if(r.bill?.open&&String(t?.n)===String(r.table_no)){sessionStorage.setItem('bb-last',token);sessionStorage.setItem('bb-last-table',String(r.table_no))}else if(!r.bill?.open||sessionStorage.getItem('bb-last')===token)clearLast()}catch{}}
  function pic(i){const id=String(i.id||''),n=+id.slice(1),s=window.SITE;return /^i\d+$/.test(id)?s?.urunler?.[n]?.kucuk||s?.urunler?.[n]?.resim:/^a\d+$/.test(id)?s?.atistirma?.[n]?.[5]:null}

@@ -35,7 +35,7 @@ function saatYaz(){
   etkinlikYaz();ustOlc();
 }
 $('button',UB).onclick=()=>{ubKapali=UB.classList.contains('az')?'az':'f';saatYaz()};addEventListener('resize',saatYaz);
-$('.st2').innerHTML=[['Her gün',S.saat.acilis+' – '+S.saat.kapanis],['Mutfak son sipariş',S.saat.mutfak],['Bar son sipariş',S.saat.bar],...(S.firsat?[['Happy Hour',`${S.firsat.bas} – ${S.firsat.bit} (%${S.firsat.oran})`]]:[])].map(([a,b])=>`<dt>${kac(T(a))}</dt><dd>${nk(b)}</dd>`).join('');
+function saatListYaz(){$('.st2').innerHTML=[['Her gün',S.saat.acilis+' – '+S.saat.kapanis],['Mutfak son sipariş',S.saat.mutfak],['Bar son sipariş',S.saat.bar],...(S.firsat?[['Happy Hour',`${S.firsat.bas} – ${S.firsat.bit} (%${S.firsat.oran})`]]:[])].map(([a,b])=>`<dt>${kac(T(a))}</dt><dd>${nk(b)}</dd>`).join('')}saatListYaz();
 /* ---- akşam sırası: kokteyl ve atıştırmalıklar üste, kahveler alta ---- */
 function aksamSirala(v){document.body.classList.toggle('aksam',v);$('#maksam').setAttribute('aria-pressed',v);const m=$('#menu'),a=$('.atis');if(a)v?m.before(a):m.after(a);const k=S.gruplar.findIndex(g=>g[0]===S.yasSor);if(v?k>0:k===0){S.gruplar=S.gruplar.slice().reverse();grYaz()}}
 $('#maksam').onclick=()=>{aksamEl=!document.body.classList.contains('aksam');aksamSirala(aksamEl);$('#maksam').scrollIntoView({block:'center'})};
