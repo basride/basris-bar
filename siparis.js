@@ -1,3 +1,32 @@
+// Live promotions are loaded only from the bar's public pricing endpoint.
+function promoCurrent(s){
+ const id=s.a!==undefined?'a'+s.a:'i'+s.i;if(s.a===undefined&&kok(U[s.i])&&!s.tarif)return null;
+ let best=s.a===undefined&&S.firsat?.oran>0&&DR().firsat?{id:'happy_hour',title:'Happy Hour',rate:+S.firsat.oran}:null;
+ for(const c of ((window.BB?.ready&&window.BB?.promoReady?window.BB.promo?.campaigns||[]:[]))){
+  if(Date.parse(c.ends_at)<=Date.now()+(window.BB?.promoClock||0)||!c.product_ids.includes(id)||c.rate<=(best?.rate||0))continue;
+  best={...c,title:LANG==='en'&&c.title_en?c.title_en:c.title};
+ }
+ return best
+}
+function promoAmount(s){return Math.round(sTut(s)*(promoCurrent(s)?.rate||0)/100)*s.n}
+const promoPrice=s=>sTut(s)-Math.round(sTut(s)*(promoCurrent(s)?.rate||0)/100);
+const promoLabel=()=>LANG==='en'?'Discount':'İndirim';
+function promoLine(s){const c=promoCurrent(s);return c&&indirim(s)>0?'<small class="promo-line-label">'+kac(c.title)+' · %'+c.rate+'</small>':''}
+function promoCandidate(id,allowVirgin=false){
+ if(!/^[ia][0-9]+$/.test(id))return null;const i=+id.slice(1);
+ if(id[0]==='a')return S.atistirma?.[i]?{a:i,n:1}:null;
+ if(!U[i]||kok(U[i])&&!allowVirgin)return null;return {...duz(i),...(kok(U[i])?{tarif:1}:{}),n:1};
+}
+function promoRender(){
+ const el=$('#promo-menu');if(!el)return;
+ const cs=(window.BB?.ready&&window.BB?.promoReady?window.BB.promo?.campaigns||[]:[]),items=new Map();
+ for(const c of cs)for(const id of c.product_ids){const s=promoCandidate(id,true);if(!s||!BB.available(id))continue;const winner=promoCurrent(s);if(winner&&winner.id!=='happy_hour'&&winner.id===c.id&&indirim(s)>0)items.set(id,{s,c:winner})}
+ el.hidden=items.size===0;
+ $('#promo-menu-list').innerHTML=[...items].map(([id,{s,c}])=>{const snack=s.a!==undefined,u=snack?S.atistirma[s.a]:U[s.i],image=snack?u[5]:u.kucuk||u.resim;return '<article class="promo-menu-card"><img src="'+kac(image)+'" alt="" loading="lazy"><div><small>'+kac(c.title)+' · %'+c.rate+'</small><h3>'+kac(sAd(s))+(s.tarif?' · '+T('Alkolsüz'):'')+'</h3><p><s>'+lira(sTut(s))+'</s> <strong>'+lira(promoPrice(s))+'</strong></p><small>'+kac(LANG==='en'?'Valid until ':'Bitiş: ')+kac(new Date(c.ends_at).toLocaleString(LANG==='en'?'en-GB':'tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}))+'</small></div><button type="button" class="dg" data-promo-add="'+id+'" aria-label="'+kac(T('Ekle')+' '+sAd(s))+'">+ '+T('Ekle')+'</button></article>'}).join('');
+ $('#promo-menu-title').textContent=LANG==='en'?'Current offers':'Güncel kampanyalar';
+ $('#promo-menu-note').textContent=LANG==='en'?'One discount per item; the highest eligible rate applies.':'Ürün başına en yüksek uygun indirim uygulanır; indirimler birleşmez.';
+}
+
 /* İçecek paneli, menü ve sepet */
 const oku=(k,b)=>{try{return JSON.parse(localStorage.getItem(k))??b}catch{return b}},sakla=(k,d)=>{try{localStorage.setItem(k,JSON.stringify(d))}catch{}};
 let sepet=oku('bar-sepet2',[]).filter(s=>s.a!==undefined?S.atistirma?.[s.a]:U[s.i]).map(s=>s.a!==undefined?s:({...s,ekler:(s.ekler||[]).filter(j=>U[s.i].ekler[j])})),sec=Object.assign({boy:1,sut:0,buz:1,tat:2,tarif:0,ek:{},cik:{}},oku('bar-secim2',{})),adet=1,suan=U[0];
@@ -27,7 +56,7 @@ const simdi=()=>{const i=U.indexOf(suan),e=(sec.ek[i]||[]).filter(j=>suan.ekler[
 const grup=(ad,k,l)=>`<fieldset><legend>${ad}</legend><div class="sc">${l.map((x,j)=>`<label><input type="radio" id="${k}${j}" name="${k}" value="${j}" ${sec[k]==j?'checked':''}><span>${kac(x[0])}${x[1]?' (+'+lira(x[1])+')':''}</span></label>`).join('')}</div></fieldset>`;
 function panelYaz(u){suan=u;const i=U.indexOf(u);Object.assign(sec,secVarsayilan(u),secimler[i]||{});const e=sec.ek[i]||[],c=sec.cik[i]||[],K=kok(u),dz=l=>l.map(x=>[x]);
  $('#panel').innerHTML=`<h2>${T('Kendine uydur')}</h2>${K?grup(T('Tarif'),'tarif',[[T('Alkollü')],[T('Alkolsüz')]]):grup(T('Boy'),'boy',S.boylar)+(sutYok(u)?'':grup(T('Süt'),'sut',S.sutler))}${u.buzsuz?'':grup(T('Buz'),'buz',dz(S.buzlar))}${K?`<fieldset class="icn"><legend>${T('İçindekiler')} <em>${T('istemediğinize dokunun')}</em></legend><div class="sc">${u.icinde.map((m,j)=>mal(m,sec.tarif)?`<label><input type="checkbox" id="ic${j}" value="${j}" ${c.includes(j)?'':'checked'}><span>${kac(mal(m,sec.tarif))}</span></label>`:'').join('')}</div></fieldset>`:grup(T('Tatlılık'),'tat',dz(S.tatlar))}<fieldset class="ek" ${K&&sec.tarif&&u.ekler.every(x=>x[2])?'hidden':''}><legend>${T('Ekle')}</legend>${u.ekler.map((x,j)=>K&&sec.tarif&&x[2]?'':`<label><input type="checkbox" id="ek${j}" value="${j}" ${e.includes(j)?'checked':''}><span>${kac(x[0])}<em>${x[1]?'+'+lira(x[1]):T('ücretsiz')}</em></span></label>`).join('')}</fieldset><div class="al"><div class="ad"><button type="button" data-a="-1" aria-label="${T('Azalt')}">−</button><output id="adet">${adet}</output><button type="button" data-a="1" aria-label="${T('Artır')}">+</button></div><button class="dg" id="ekle"></button></div>`;tutarYaz()}
-const tutarYaz=()=>{$('#adet').textContent=adet;$('#ekle').textContent=T('Ekle')+' · '+lira(tutar(suan,simdi())*adet)};
+const tutarYaz=()=>{$('#adet').textContent=adet;const v={...simdi(),n:adet};$('#ekle').textContent=T('Ekle')+' · '+lira(tutar(suan,v)*adet-indirim(v))};
 $('#panel').onchange=e=>{const t=e.target;const i=U.indexOf(suan);if(t.type==='radio'){sec[t.name]=+t.value;secimler[i]={...(secimler[i]||{}),[t.name]:+t.value};sakla('bar-urun-secim1',secimler)}else if(t.closest('.icn')){const j=+t.value,c=(sec.cik[i]||[]).filter(x=>x!==j);if(!t.checked)c.push(j);sec.cik[i]=c.sort()}else{const j=+t.value,e=(sec.ek[i]||[]).filter(x=>x!==j);if(t.checked)e.push(j);sec.ek[i]=e.sort()}sakla('bar-secim2',sec);if(t.name==='tarif'){const id=t.id;panelYaz(suan);$('#'+id).focus({preventScroll:true})}else tutarYaz()};
 $('#panel').onclick=e=>{const a=e.target.dataset.a;if(a){adet=Math.min(20,Math.max(1,adet+ +a));tutarYaz()}};
 $('#panel').onsubmit=e=>{e.preventDefault();koy(simdi(),adet);adet=1;tutarYaz()};
@@ -57,7 +86,7 @@ function waGuncelle(){
  const top=sepet.reduce((t,s)=>t+sTut(s)*s.n,0);
  const I=sepet.reduce((t,s)=>t+indirim(s),0);
  const tl=n=>n.toLocaleString('tr-TR')+' ₺';const ekMesaj=[];if(odemeTip)ekMesaj.push('Hesap: '+odemeTip);if(servisNot.trim())ekMesaj.push('Not: '+servisNot.trim());
- $('#onay').href=masaGecerli()?wa('Merhaba, '+(masa?`masa ${masa} için `:'')+'sipariş vermek istiyoruz:\n'+sepet.map(s=>`${s.n} x ${s.a!==undefined?SO.atistirma[s.a][0]+((s.not||[]).length?` (${s.not.map(j=>SO.notlar.atistirma[j]).join(', ')})`:''):`${SO.urunler[s.i].ad} (${anlat(s,SO,x=>x)})`}${s.kimin?` [${s.kimin}]`:''}`).join('\n')+(I?'\nHappy Hour indirimi: '+tl(I):'')+(ekMesaj.length?'\n'+ekMesaj.join('\n'):'')+'\nToplam: '+tl(top-I)):'#';
+ $('#onay').href=masaGecerli()?wa('Merhaba, '+(masa?`masa ${masa} için `:'')+'sipariş vermek istiyoruz:\n'+sepet.map(s=>`${s.n} x ${s.a!==undefined?SO.atistirma[s.a][0]+((s.not||[]).length?` (${s.not.map(j=>SO.notlar.atistirma[j]).join(', ')})`:''):`${SO.urunler[s.i].ad} (${anlat(s,SO,x=>x)})`}${s.kimin?` [${s.kimin}]`:''}`).join('\n')+(I?'\nİndirim: '+tl(I):'')+(ekMesaj.length?'\n'+ekMesaj.join('\n'):'')+'\nToplam: '+tl(top-I)):'#';
 }
 const cartSelect=(j,key,label,options,value,isPrice=false)=>`<label class="cart-field"><span>${T(label)}</span><select data-j="${j}" data-choice="${key}">${options.map((v,k)=>`<option value="${k}" ${value===k?'selected':''}>${kac(Array.isArray(v)?v[0]:v)}${isPrice&&v[1]?' (+'+lira(v[1])+')':''}</option>`).join('')}</select></label>`;
 function cartEdit(s,j){
@@ -67,8 +96,8 @@ function cartEdit(s,j){
  ${K?`<div class="cart-extras"><b>${T('İçindekiler')}</b>${u.icinde.map((m,k)=>mal(m,s.tarif)?`<label><input type="checkbox" data-j="${j}" data-ingredient="${k}" ${(s.cik||[]).includes(k)?'':'checked'}>${kac(mal(m,s.tarif))}</label>`:'').join('')}</div>`:''}
  <div class="cart-extras"><b>${T('Ekle')}</b>${u.ekler.map((x,k)=>K&&s.tarif&&x[2]?'':`<label><input type="checkbox" data-j="${j}" data-extra="${k}" ${s.ekler.includes(k)?'checked':''}>${kac(x[0])} <small>+${lira(x[1])}</small></label>`).join('')}</div>`
 }
-function cartOneri(){
- const el=$('#cart-recommend');let best=null;
+function legacyCartPair(){
+ let best=null;
  const drinks=sepet.filter(s=>s.a===undefined),snacks=sepet.filter(s=>s.a!==undefined);
  // Pairings come from the existing curated menu, not inferred allergens or promotions.
  if(drinks.length){let score=-1;
@@ -81,21 +110,32 @@ function cartOneri(){
   const pairs=snacks.map(s=>({s,i:SO.urunler.findIndex(u=>u.ad===SO.atistirma[s.a][4]&&!u.icinde)})).filter(x=>x.i>=0&&(!window.BB||BB.available("i"+x.i))).sort((a,b)=>Number(favlar.includes(b.i))-Number(favlar.includes(a.i)));
   if(pairs.length){const {s,i}=pairs[0],u=U[i];best={i,name:u.ad,image:u.kucuk||u.resim,price:u.fiyat,match:S.atistirma[s.a][0]}}
  }
- el.hidden=!best;if(!best){el.replaceChildren();return}
- el.innerHTML=`<img class="${best.a===undefined?'drink':''}" src="${best.image}" alt=""><div><h3>${T('Yanına çok yakışır')}</h3><p><b>${kac(best.name)}</b> · ${lira(best.price)}</p><small>${kac(T('{} ile uyumlu').replace('{}',best.match))}</small></div><button type="button" data-rec="${best.a===undefined?'i'+best.i:'a'+best.a}" aria-label="${kac(T('Ekle')+' '+best.name)}">+ ${T('Ekle')}</button>`;
+ return best;
+}
+function cartOneri(){
+ const el=$('#cart-recommend'),ids=new Set(sepet.map(s=>s.a!==undefined?'a'+s.a:'i'+s.i)),out=[],used=new Set();
+ for(const r of ((window.BB?.ready&&window.BB?.promoReady?window.BB.promo?.pairs||[]:[]))){
+  if(!ids.has(r.source_id)||ids.has(r.target_id)||used.has(r.target_id)||!BB.available(r.target_id))continue;
+  const s=promoCandidate(r.target_id);if(!s)continue;
+  const src=promoCandidate(r.source_id,true),u=s.a!==undefined?S.atistirma[s.a]:U[s.i];
+  out.push({id:r.target_id,s,name:sAd(s),image:s.a!==undefined?u[5]:u.kucuk||u.resim,match:src?sAd(src):''});used.add(r.target_id);if(out.length>=3)break
+ }
+ if(!out.length){const x=legacyCartPair();if(x){const id=x.a===undefined?'i'+x.i:'a'+x.a,s=promoCandidate(id);if(s)out.push({...x,id,s})}}
+ el.hidden=!out.length;if(!out.length){el.replaceChildren();return}
+ el.innerHTML='<h3>'+T('Yanına çok yakışır')+'</h3>'+out.map(x=>'<div class="promo-rec-row"><img class="'+(x.s.a===undefined?'drink':'')+'" src="'+kac(x.image)+'" alt=""><div><p><b>'+kac(x.name)+'</b> · '+lira(promoPrice(x.s))+'</p><small>'+kac(T('{} ile uyumlu').replace('{}',x.match))+'</small>'+(indirim(x.s)>0?'<small class="promo-rec-discount">'+kac(promoCurrent(x.s).title)+'</small>':'')+'</div><button type="button" data-rec="'+x.id+'" aria-label="'+kac(T('Ekle')+' '+x.name)+'">+ '+T('Ekle')+'</button></div>').join('');
 }
 $('#cart-recommend').onclick=e=>{const b=e.target.closest('[data-rec]');if(!b)return;const v=b.dataset.rec;koy(v[0]==='a'?{a:+v.slice(1)}:duz(+v.slice(1)),1);$('#cart-title').focus?.()};
 function sepetYaz(){sakla('bar-sepet2',sepet);const totalCount=sepet.reduce((t,s)=>t+s.n,0);$('#say').textContent=totalCount;$('#cart-count').textContent=totalCount;
  $('#cart-meta').textContent=(masaGecerli()?T('Masa {}').replace('{}',masa):T('Masa seçilmedi'))+' · '+T('{} ürün').replace('{}',totalCount);
  const active=document.activeElement,dataset=active?.dataset||{},focusKey=['choice','extra','ingredient','n','t'].find(x=>dataset[x]!==undefined),opened=new Set($$('.cart-line details[open]').map(x=>+x.dataset.line));
- $('.sepet ul').innerHTML=sepet.map((s,j)=>`<li class="cart-line"><i style="--b1:${s.a!==undefined?RK[s.a%5]:U[s.i].renk[0]}">${s.a!==undefined?`<img class="fo" src="${S.atistirma[s.a][5]}" alt="">`:`<img src="${U[s.i].kucuk||U[s.i].resim}" alt="">`}</i><div class="cart-item-name"><b>${kac(sAd(s))}</b><p>${kac(anlat(s,S,T))}</p><button type="button" class="cart-remove" data-j="${j}" data-remove="1">${T('Kaldır')}</button></div><div class="cart-line-end"><b>${lira(sTut(s)*s.n-indirim(s))}</b><div class="ad"><button data-j="${j}" data-n="-1" aria-label="${kac(T('Azalt')+' '+sAd(s))}">−</button><output>${s.n}</output><button data-j="${j}" data-n="1" aria-label="${kac(T('Artır')+' '+sAd(s))}" ${s.n>=99?'disabled':''}>+</button></div></div><details class="cart-edit" data-line="${j}" ${opened.has(j)||dataset.j==j&&['choice','extra','ingredient','t'].includes(focusKey)?'open':''}><summary>${T('Düzenle')}</summary><div class="cart-edit-body">${cartEdit(s,j)}<div class="nt" role="group" aria-label="${T('Hızlı not')}">${notL(s,S).map((x,k)=>s.a===undefined&&k===0&&U[s.i].buzsuz?'':`<button type="button" data-j="${j}" data-t="${k}" aria-pressed="${(s.not||[]).includes(k)}">${kac(x)}</button>`).join('')}</div><input type="text" class="kimin-in" data-j="${j}" maxlength="20" aria-label="${T('Kimin için? (ör. Ali)')}" placeholder="${T('Kimin için? (ör. Ali)')}" value="${kac(s.kimin||'')}"></div></details></li>`).join('');
+ $('.sepet ul').innerHTML=sepet.map((s,j)=>`<li class="cart-line"><i style="--b1:${s.a!==undefined?RK[s.a%5]:U[s.i].renk[0]}">${s.a!==undefined?`<img class="fo" src="${S.atistirma[s.a][5]}" alt="">`:`<img src="${U[s.i].kucuk||U[s.i].resim}" alt="">`}</i><div class="cart-item-name"><b>${kac(sAd(s))}</b><p>${kac(anlat(s,S,T))}</p>${promoLine(s)}<button type="button" class="cart-remove" data-j="${j}" data-remove="1">${T('Kaldır')}</button></div><div class="cart-line-end"><b>${lira(sTut(s)*s.n-indirim(s))}</b><div class="ad"><button data-j="${j}" data-n="-1" aria-label="${kac(T('Azalt')+' '+sAd(s))}">−</button><output>${s.n}</output><button data-j="${j}" data-n="1" aria-label="${kac(T('Artır')+' '+sAd(s))}" ${s.n>=99?'disabled':''}>+</button></div></div><details class="cart-edit" data-line="${j}" ${opened.has(j)||dataset.j==j&&['choice','extra','ingredient','t'].includes(focusKey)?'open':''}><summary>${T('Düzenle')}</summary><div class="cart-edit-body">${cartEdit(s,j)}<div class="nt" role="group" aria-label="${T('Hızlı not')}">${notL(s,S).map((x,k)=>s.a===undefined&&k===0&&U[s.i].buzsuz?'':`<button type="button" data-j="${j}" data-t="${k}" aria-pressed="${(s.not||[]).includes(k)}">${kac(x)}</button>`).join('')}</div><input type="text" class="kimin-in" data-j="${j}" maxlength="20" aria-label="${T('Kimin için? (ör. Ali)')}" placeholder="${T('Kimin için? (ör. Ali)')}" value="${kac(s.kimin||'')}"></div></details></li>`).join('');
  const b=!sepet.length;$('.bosl').hidden=!b;$('.sepet ul').hidden=b;$('.sepet footer').style.display=b?'none':'';$('#cart-options').hidden=b;$('#sepet-temizle').hidden=b;if(b)$('#temizle-onay').hidden=true;$('.vg').textContent=S.vergi;cartOneri();sepetToplamYaz();
  if(focusKey&&dataset.j!==undefined&&sepet[+dataset.j]){const dst=$(`.sepet ul [data-j="${dataset.j}"][data-${focusKey}="${dataset[focusKey]}"]`);if(dst)dst.focus({preventScroll:true})}
  const sn=$('#servis-not');if(sn&&sn.value!==servisNot)sn.value=servisNot;
  $$('[data-odeme]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.odeme===odemeTip));
 }
 function sepetUyari(){const d=DR(),uy=[];if(!navigator.onLine)uy.push(T('Sayfa çevrimdışı. Sipariş için internet bağlantısı gerekir.'));if(!d.acik)uy.push(T('Şu an kapalıyız. Mesajınızı açılınca görürüz.'));else{if(d.mutfak<=0&&sepet.some(s=>s.a!==undefined))uy.push(T('Mutfak kapandı. Atıştırmalıklar için barmene sorun.'));if(d.bar<=0&&sepet.some(s=>s.a===undefined))uy.push(T('Barın son sipariş saati geçti.'))}const el=$('#not'),y=uy.join(' ');if(el.textContent!==y)el.textContent=y}
-function sepetToplamYaz(){const top=sepet.reduce((t,s)=>t+sTut(s)*s.n,0),I=sepet.reduce((t,s)=>t+indirim(s),0),ib=$('.ind');ib.hidden=!I;ib.children[0].textContent='Happy Hour %'+(S.firsat?.oran||'');ib.children[1].textContent='−'+lira(I);const totalEl=$('#top'),value=lira(top-I);if(totalEl.textContent!==value){totalEl.textContent=value;if(!sakin&&$('.sepet').open)totalEl.animate([{transform:'scale(1)',opacity:.55},{transform:'scale(1.07)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:240,easing:'ease-out'})}sepetUyari();waGuncelle()}
+function sepetToplamYaz(){const top=sepet.reduce((t,s)=>t+sTut(s)*s.n,0),I=sepet.reduce((t,s)=>t+indirim(s),0),ib=$('.ind');ib.hidden=!I;ib.children[0].textContent=promoLabel();ib.children[1].textContent='−'+lira(I);const totalEl=$('#top'),value=lira(top-I);if(totalEl.textContent!==value){totalEl.textContent=value;if(!sakin&&$('.sepet').open)totalEl.animate([{transform:'scale(1)',opacity:.55},{transform:'scale(1.07)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:240,easing:'ease-out'})}sepetUyari();waGuncelle()}
 function cartRemove(j){const s=sepet[j];if(!s)return;const before=cartSnapshot(),name=sAd(s);cartAlertClear();sepet.splice(j,1);sepetYaz();bildirim(T('{} sepetten kaldırıldı.').replace('{}',name),before);$('#cart-undo').focus({preventScroll:true})}
 $('.sepet ul').onclick=e=>{const d=e.target.dataset,s=sepet[+d.j];if(!s)return;if(d.remove){cartRemove(+d.j);return}if(d.t!==undefined){cartAlertClear();const k=+d.t,l=(s.not||[]).filter(x=>x!==k);if(l.length===(s.not||[]).length){if(s.a!==undefined&&k<2){const j=l.indexOf(1-k);if(j>=0)l.splice(j,1)}l.push(k)}l.sort();if(l.length)s.not=l;else delete s.not;sepetYaz();return}if(!d.n)return;if(s.n===1&&+d.n===-1){cartRemove(+d.j);return}cartAlertClear();s.n=Math.max(1,Math.min(99,s.n+ +d.n));sepetYaz()};
 $('.sepet ul').addEventListener('change',e=>{const d=e.target.dataset,s=sepet[+d.j];if(!s||s.a!==undefined)return;cartAlertClear();const u=U[s.i];if(d.choice){const k=d.choice,v=+e.target.value;if(!['boy','sut','buz','tat','tarif'].includes(k))return;s[k]=v;if(k==='tarif'){s.ekler=s.ekler.filter(i=>!(v&&u.ekler[i][2]));s.cik=(s.cik||[]).filter(i=>mal(u.icinde[i],v))}}
@@ -150,3 +190,5 @@ $$('[data-m]').forEach(e=>{if(S.logo){e.classList.add('lg');e.innerHTML=`<img sr
 const bf=$('.alt .buyuk');bf.style.fontSize=`min(${92/(S.marka.length*.47)}vw,300px)`;
 const PR=$('.perde');let perdeGoruldu=!!gorunum;try{perdeGoruldu=perdeGoruldu||sessionStorage.getItem('bar-intro-seen')==='1'||sessionStorage.getItem('bar-yer')!==null;sessionStorage.setItem('bar-intro-seen','1')}catch{}if(S.acilis&&!sakin&&!perdeGoruldu){PR.classList.add('ac');PR.removeAttribute('aria-hidden');const[a,b]=S.acilis;PR.innerHTML=`<s></s><s></s><s></s>${bardak(U[2],'pb sol')}${bardak(U[3],'pb sag')}${['cekirdek','cilek','portakal','lime','ananas','yaprak'].map((n,i)=>`<img class="pm" style="--n:${i}" src="img/${n}.webp" alt="">`).join('')}<div class="po"><div class="ps"><b>${kac(a[0])}</b><img src="${S.logo}" alt=""><b>${kac(a[1])}</b></div><p>${cik(b)}</p></div><button type="button" class="dg acilis-atla">${T('Atla')}</button>`;PR.onclick=()=>PR.style.animation='perde .5s cubic-bezier(.7,0,.2,1) forwards';$('.acilis-atla',PR).onclick=e=>{e.stopPropagation();PR.remove()};PR.onanimationend=e=>{if(e.target===PR)PR.remove()}}else PR.remove();
 ac();sepetYaz();
+$('#promo-menu-list').onclick=e=>{const b=e.target.closest('[data-promo-add]');if(!b)return;const s=promoCandidate(b.dataset.promoAdd,true);if(s){delete s.n;koy(s,1)}};
+
