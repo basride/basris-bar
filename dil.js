@@ -3,6 +3,7 @@
 let LANG='tr';try{LANG=localStorage.getItem('bar-dil')==='en'?'en':'tr'}catch{}
 const SO=JSON.parse(JSON.stringify(window.SITE));
 const EN={
+"Dijital Menü":"Digital Menu","Tahmini kur; hesap TL üzerinden yapılır.":"Estimated conversion; bills are in TRY.",
 'İçecekler':'Drinks','Menü':'Menu','Atıştırmalıklar':'Snacks','Bana öner':'Suggest','Etkinlikler':'Events','Hikâyemiz':'Our story','Bilgi':'Info','Sepet':'Cart','Toplam':'Total','Kapat':'Close','Azalt':'Less','Artır':'More','Sonraki':'Next','Önceki':'Previous',
 'Her birinin yanına en çok yakışan içeceği de yazdık.':'We matched each one with the drink it likes best.','Canınız ne çekiyor?':'What are you craving?','Kararsızım, barmen seçsin':'Can’t decide? Let the barman pick','Bardağa ne giriyor?':'What goes in the glass?','Bu hafta barda':'This week at the bar','Yerinizi WhatsApp’tan tek dokunuşla ayırtın.':'Book your spot on WhatsApp with one tap.','Merak edilenler':'Good to know','Masadan seslenin':'Call from your table','Masa numaranızı yazın, isteğiniz WhatsApp’tan hazır mesajla gitsin.':'Enter your table number and send a ready-made WhatsApp message.','Masa no':'Table no.','Saatler':'Hours',
 'Bu, Basri’nin örnek sitesidir. Fiyatlar ve adresler uydurmadır.':'This is Basri’s sample website. Prices and addresses are made up.','Sepet boş. Vitrinden bir içecek ya da menüden bir atıştırmalık seçin.':'Your cart is empty. Pick a drink or a snack.','Siparişi gönder':'Send order','18 yaşınızı doldurdunuz mu?':'Are you 18 or over?','Kokteyller bölümünde alkollü içecekler var.':'The cocktail section includes alcoholic drinks.','Evet, doldurdum':'Yes, I am','Hayır':'No',
@@ -34,9 +35,37 @@ const EN={
 'Akşam ışıklarıyla Basri’s Bar’ın yeşil cephesi ve önündeki masalar':'The green front of Basri’s Bar in evening light, with tables outside','Bardağa bakınca anlaşılır':'You can see it in the glass','Kahve de kokteyl de aynı özenle hazırlanır: taze malzeme, doğru bardak, bol renk. Alkolsüz içenler için de liste kısa değil.':'Coffee and cocktails get the same care: fresh ingredients, the right glass, plenty of colour. The alcohol-free list isn’t short either.','Sakin':'Calm',
 'Canlı müzik':'Live music','Akustik gitar ve vokal. Sahneye yakın masalar erken doluyor.':'Acoustic guitar and vocals. Tables near the stage fill up early.','DJ gecesi':'DJ night','Funk, disko ve house. Dans pisti barın önünde.':'Funk, disco and house. The dance floor is by the bar.','Dart turnuvası':'Darts tournament','İkişerli takımlar, kayıt ücretsiz. Kazanana bir atıştırmalık tabağı.':'Teams of two, free entry. The winners get a snack plate.','Öğle Güneşi':'Noon Sun','Hafif ve ferah':'Light and airy','Yeşil Kapı':'Green Door','Akşamüstü cazı':'Early evening jazz','Son Sipariş':'Last Orders','Ağır ve loş':'Slow and dim',
 'Evcil hayvanımla gelebilir miyim?':'Can I bring my pet?','Evet. Dış masalarda tasmalı dostlarınıza su kabı da veriyoruz.':'Yes. Leashed friends are welcome outside, and we bring them water.','Otopark var mı?':'Is there parking?','Kendi otoparkımız yok. En yakın otopark yürüyerek 3 dakika.':'We don’t have our own. The nearest car park is a 3-minute walk.','Dışarıda oturma alanı ve ısıtıcı var mı?':'Is there outdoor seating with heaters?','Var. Cephenin önünde masalar, kışın da ısıtıcılar bulunur.':'Yes. Tables out front, with heaters in winter.','Nasıl ödeyebilirim?':'How can I pay?','Kredi kartı, banka kartı ve nakit geçerli. Hesabı masada bölebilirsiniz.':'Credit card, debit card and cash. You can split the bill at the table.','Rezervasyon gerekiyor mu?':'Do I need a booking?','Hafta içi gerekmez. Cuma ve cumartesi akşamı için WhatsApp’tan yazmanız iyi olur.':'Not on weekdays. For Friday and Saturday nights, message us on WhatsApp.','Çocukla gelebilir miyim?':'Can I bring children?','Gündüz saatlerinde evet. Alkollü içecekler yalnız 18 yaşını dolduranlara servis edilir.':'Yes, during the day. Alcohol is served only to guests aged 18 and over.',
-'Garson çağır':'Call a waiter','Hesap istiyorum':'Ask for the bill','Peçete ya da su':'Napkins or water','Küllük değişimi':'Change the ashtray','Seç':'Pick','Listeden birini kaydırıp bul.':'Swipe through and find your drink.','Buzu, tadı ve içindekileri sen söyle.':'You decide the ice, the sweetness and what goes in.','İç':'Drink','Karıştırmadan önce bir fotoğrafını çek, sonra karıştır.':'Take a photo first, then stir.','boy boy':'','Alkolsüz İçecekler':'Alcohol-Free Drinks'
+'Garson çağır':'Call a waiter','Hesap istiyorum':'Ask for the bill','Peçete ya da su':'Napkins or water','Küllük değişimi':'Change the ashtray','Seç':'Pick','Listeden birini kaydırıp bul.':'Swipe through and find your drink.','Buzu, tadı ve içindekileri sen söyle.':'You decide the ice, the sweetness and what goes in.','İç':'Drink','Karıştırmadan önce bir fotoğrafını çek, sonra karıştır.':'Take a photo first, then stir.','boy boy':'','Alkolsüz İçecekler':'Alcohol-Free Drinks',
+"Paylaş":"Share",
+"Takvime ekle":"Add to calendar",
+"Şifreyi Kopyala":"Copy password",
+"Kopyalandı!":"Copied!",
+"Ağ:":"Network:",
+"Ortak hesap":"Pay together",
+"Ayrı hesap":"Split bill",
+"Hesap ödeme şekli":"Bill payment method",
+"Servis / bahşiş notu (isteğe bağlı)":"Service / tip note (optional)",
+"İçecek veya malzeme ara (ör. lime, çilek)...":"Search drinks or ingredients (e.g. lime, strawberry)...",
+"İçecek veya malzeme ara":"Search drinks or ingredients",
+"Para birimi":"Currency",
+"Sayfa ilerlemesi":"Page progress",
+"Favorilerim":"Favourites",
+"Favorilere ekle":"Add to favourites",
+"Kimin için? (ör. Ali)":"For whom? (e.g. Alex)",
+"Hazırlanıyor…":"Preparing…",
+"Hata detayı: ":"Error: ",
+"bitimine {} dk":"{} min left",
+"Aramanıza uygun içecek bulunamadı.":"No drinks match your search.",
+"Lütfen geçerli bir masa numarası girin.":"Please enter a valid table number.",
+"Döviz fiyatları sabit kur üzerinden hesaplanır.":"Foreign currency prices use fixed exchange rates.",
+"Atla":"Skip",
+"Tam yağlı":"Whole milk",
+"Yulaf":"Oat milk",
+"Badem":"Almond milk",
+"Yarım":"Half",
+"Tam":"Full"
 };
 window.CEVIR=x=>LANG==='en'?EN[x]??x:x;
 /* içerikteki bütün yazıları ve sayfadaki sabit yazıları çevirir */
 if(LANG==='en'){const g=x=>typeof x==='string'?CEVIR(x):Array.isArray(x)?x.map(g):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,k==='grup'||k==='saat'?v:g(v)])):x;window.SITE=g(window.SITE);document.documentElement.lang='en';
- const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){const s=n.data.trim();if(s&&EN[s]&&!n.parentNode.closest('script'))n.data=n.data.replace(s,EN[s])}document.querySelectorAll('[aria-label]').forEach(e=>e.setAttribute('aria-label',CEVIR(e.getAttribute('aria-label'))))}
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){const s=n.data.trim();if(s&&EN[s]&&!n.parentNode.closest('script'))n.data=n.data.replace(s,EN[s])}for(const a of ['aria-label','aria-roledescription','placeholder','title'])document.querySelectorAll('['+a+']').forEach(e=>e.setAttribute(a,CEVIR(e.getAttribute(a))))}
