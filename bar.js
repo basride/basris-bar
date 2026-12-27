@@ -30,7 +30,7 @@ function saatYaz(){
   const y=d.az||(d.firsat?S.firsat.yazi+fk:'');const tip=d.az?'az':'f';if(!y)ubKapali='';
   UB.hidden=!y||ubKapali===tip;UB.classList.toggle('az',!!d.az);if($('span',UB).textContent!==y)$('span',UB).textContent=y;
   document.documentElement.style.setProperty('--ub',UB.hidden?'0px':UB.offsetHeight+'px');
-  if(sonFirsat!==d.firsat){sonFirsat=d.firsat;sepetToplamYaz()}else sepetUyari();
+  if(sonFirsat!==d.firsat){sonFirsat=d.firsat;sepetYaz();promoRender();tutarYaz()}else sepetUyari();
   const aksam=aksamEl??d.aksam;if(document.body.classList.contains('aksam')!==aksam)aksamSirala(aksam);
   etkinlikYaz();ustOlc();
 }
@@ -107,7 +107,7 @@ function fiyatlariYenile() {
   if (typeof akYaz === 'function') akYaz();
   if (sonOneri) oneriYaz(...sonOneri);
   if (KP.open) kartYaz();
-  if (typeof sepetYaz === 'function') sepetYaz();
+  if (typeof sepetYaz === 'function') sepetYaz(); if(typeof promoRender==='function')promoRender();
   const kur=$('#sepet-kur');kur.hidden=PARA==='TRY';kur.textContent=T('Tahmini kur; hesap TL üzerinden yapılır.');
 }
 
