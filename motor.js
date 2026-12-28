@@ -10,7 +10,7 @@ const urun=(u,ek='',lazy=false)=>`<div class="kahraman" ${ek}><img src="${u.resi
 /* ürün grupları (icerik.js içinde gruplar yoksa hepsi tek gruptur) */
 let gorunum=null;try{gorunum=JSON.parse(sessionStorage.getItem('bar-view-v12')||'null');sessionStorage.removeItem('bar-view-v12')}catch{}
 const ilkGrup=S.gruplar?.[0]?.[0]||'',izinliGrup=k=>{if(!S.gruplar?.some(g=>g[0]===k))return false;if(k!==S.yasSor)return true;try{return sessionStorage.getItem('yas')==='1'}catch{return false}};
-let G=izinliGrup(gorunum?.group)?gorunum.group:ilkGrup;const LI=()=>U.map((u,i)=>i).filter(i=>!G||(U[i].grup||ilkGrup)===G);
+let G=izinliGrup(gorunum?.group)?gorunum.group:ilkGrup;const LI=()=>U.map((u,i)=>i).filter(i=>!window.BB?.products["i"+i]?.archived&&(!G||(U[i].grup||ilkGrup)===G));
 const ilkUrun=LI().includes(gorunum?.product)?gorunum.product:LI()[0]||0;
 /* Azaltılmış hareket tercihini varsayılan olarak uygula; ziyaretçi değiştirebilir. */
 const hareketTercihi=matchMedia('(prefers-reduced-motion: reduce)');let hareketElle=null;try{hareketElle=localStorage.getItem('hareket')}catch{}
