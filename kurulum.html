@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://patyfnlzohfciaiwsyts.supabase.co; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://patyfnlzohfciaiwsyts.supabase.co; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <title>İşletme kurulumu</title>
 <link rel="stylesheet" href="kurulum.css?v=210">
+<script defer src="marka.js?v=211"></script>
 <script defer src="backend.js?v=28"></script>
 <script defer src="kurulum.js?v=210"></script>
 </head>
 <body>
 <main>
  <aside>
-  <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M3 22h26M6 26h20M5 19a11 11 0 0 1 22 0M16 8V5M14 5h4M10 16q1-3 4-4"/></svg>İŞLETME YÖNETİMİ</div>
+  <a class="brand" href="tanitim.html"><img data-mark width="32" height="32" alt=""><span data-brand>İşletme yönetimi</span></a>
   <div class="intro"><span>14 GÜN ÜCRETSİZ</span><h2>Kendi menün,<br>kendi düzenin.</h2><p>Menünü hazırla, masalarını ekle ve hazır olduğunda sipariş alımını aç.</p></div>
  </aside>
  <article>
@@ -30,7 +31,7 @@
      <button class="primary">Devam et <span>→</span></button>
     </fieldset>
    </form>
-   <p class="hint">Hesabın yoksa platform yöneticisinden erişim iste. Kart bilgisi gerekmez.</p>
+   <p class="hint">Hesabın yoksa <a href="tanitim.html#iletisim" data-trial>deneme hesabı iste</a>. Kart bilgisi gerekmez.</p>
    <a class="minor" href="yonetim.html">← Yönetici girişine dön</a>
   </section>
   <section id="business" hidden>
