@@ -73,6 +73,7 @@ window.BBCatalog = ({$, E, rpc, ensureSession, epoch, notice, refresh, fallback}
   ui('preview').src=file&&valid(file)?(localURL=URL.createObjectURL(file)):BB.photoURL(photo)||(current&&fallback(current))||'img/logo-k.webp';
  };
  async function upload(file,token){
+  if(!site)throw Error('FORBIDDEN');
   if(!valid(file))throw Error('BAD_FILE');
   const img=await createImageBitmap(file).catch(()=>{throw Error('BAD_FILE')});
   const canvas=document.createElement('canvas'),scale=Math.min(1,1200/Math.max(img.width,img.height));
@@ -181,5 +182,5 @@ window.BBCatalog = ({$, E, rpc, ensureSession, epoch, notice, refresh, fallback}
   if(op==='archive'&&!confirm(p.name+' menüden kaldırılıp arşivlensin mi? Geçmiş siparişler korunur.'))return;
   save(op,{id:p.id,revision:p.revision});
  };
- return {load,reset};
+ return {load,reset,upload};
 };

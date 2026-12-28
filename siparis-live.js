@@ -42,7 +42,7 @@
     el.textContent=tr('Bağlantı bekleniyor…','Waiting for connection…')
    }
    el.setAttribute('aria-disabled',String(!navigator.onLine||busy||!!mismatch||(!pending&&B.ready&&B.promoReady&&!B.settings.orders_enabled)));
-  }else{el.innerHTML=original;el.target='_blank';el.removeAttribute('aria-disabled');tip.textContent=tr('Canlı sipariş için masanızın özel bağlantısını kullanın.','Use your table’s special link for live orders.')}
+  }else if(!S.whatsapp){el.hidden=true;tip.textContent=BBBrand.live?tr('Sipariş için masanızdaki QR kodu okutun.','Scan your table QR code to order.'):tr('İletişim bilgisi doğrulanamadı. Menüyü yenileyin.','Contact unavailable. Reload the menu.')}else{el.innerHTML=original;el.target='_blank';el.removeAttribute('aria-disabled');tip.textContent=tr('Canlı sipariş için masanızın özel bağlantısını kullanın.','Use your table’s special link for live orders.')}
   try{const k=sessionStorage.getItem('bb-last'),n=sessionStorage.getItem('bb-last-table'),ok=!!(t&&String(t.n)===n&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(k||''));last.hidden=quick.hidden=!ok;if(ok){last.href=quick.href='takip.html#'+k;last.textContent=tr('Son siparişimi takip et','Track my last order');quick.textContent=tr('Masam','My table')}}catch{}
  }
  function setBusy(v){busy=v;dialog.setAttribute('aria-busy',String(v));restore.disabled=v;for(const x of dialog.querySelectorAll('header,.cart-scroll,#temizle-onay,#cart-alert'))x.inert=v;sync();if(v)el.focus({preventScroll:true})}
