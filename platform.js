@@ -24,6 +24,131 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    b.disabled=level<min;b.title=b.disabled?(min===2?'Profesyonel veya Premium paketi gerekir':'Premium paketi gerekir'):'';
   }
  }
+ // Only call the scoped inbox endpoint after a successful role check.
+ const bell=$('sub-bell'),inbox=$('sub-inbox'),badge=$('sub-badge'),feed=$('sub-list'),
+       note=$('sub-note'),mark=$('sub-mark'),sync=$('sub-sync'),unread=$('sub-filter'),demo=$('sub-demo');
+ let pendingReads=new Set(),feedHTML='',notices=[],pollTimer=0,inFlight=false,queued=false,onlyNew=false,preview=false,
+     feedEpoch=0,feedDay='',sample=[],failText='',destination='',pollTime=0;
+ function resetInbox(){
+  ++feedEpoch;pendingReads.clear();feedHTML='';clearInterval(pollTimer);pollTimer=pollTime=0;notices=[];sample=[];destination=failText=feedDay='';
+  inFlight=queued=onlyNew=preview=false;bell.hidden=badge.hidden=true;bell.setAttribute('aria-label','Abonelik bildirimleri');
+  badge.textContent=note.textContent='';feed.replaceChildren();if(inbox.open)inbox.close();
+ }
+ function noticeTitle(n){
+  if(n.kind==='term'){
+   const term=n.trial?'Deneme süresi':'Abonelik';
+   return term+(n.days<0?' sona erdi':n.days===0?' bugün bitiyor':n.days===1?' yarın bitiyor':' '+n.days+' gün sonra bitiyor');
+  }
+  const task=n.kind==='switch'?'Paket değişikliği':'Yenileme';
+  return ({pending:task+(BB.tenant?' talebin incelemede':' talebi geldi'),withdrawn:task+' talebi geri çekildi',
+   closed:task+' talebi kapatıldı',completed:task+' tamamlandı',reversed:'Yenileme geri alındı',
+   extended:'Abonelik 30 gün uzatıldı',voided:'Yenileme kaydı iptal edildi'})[n.state]||'Abonelik güncellendi';
+ }
+ function paintFeed(){
+  const count=notices.filter(n=>!n.read).length;
+  bell.setAttribute('aria-label','Abonelik bildirimleri'+(count?', '+count+' okunmamış':''));
+  badge.hidden=!count;badge.textContent=count>99?'99+':String(count);
+  if(!inbox.open)return;
+  const rows=preview?sample:notices,visible=onlyNew?rows.filter(n=>!n.read):rows;
+  unread.setAttribute('aria-pressed',String(onlyNew));
+  mark.disabled=!rows.some(n=>!n.read)||(!preview&&inFlight);sync.hidden=preview;sync.disabled=inFlight;
+  demo.textContent=preview?'Bildirimlere dön':'Örnekleri gör';
+  note.textContent=preview?'Örnek ekran · Gerçek kayıtların değişmez.':failText||(inFlight?'Güncelleniyor…':count?count+' okunmamış bildirim':'Tüm bildirimler okundu.');
+  note.classList.toggle('warn',!!failText&&!preview);
+  const body=visible.map(n=>{
+   const due=n.kind==='term',tone=due?'term':n.state==='pending'?'fresh':'history';
+   const extra=n.state==='closed'?' · İşlem yapılmadı':'';
+   const detail=(BB.tenant?'':n.name+' · ')+plans[n.plan]+extra;
+   const link=BB.tenant?'Aboneliğime git':'İşletmeyi aç';
+   return '<article class="sub-row '+tone+(n.read?' seen':'')+'" data-key="'+E(n.id)+'"><small>'+
+    (n.read?'Okundu':'● Yeni')+' · '+(due?'Son gün ':'')+E(date(n.day))+'</small><h3>'+E(noticeTitle(n))+'</h3><p>'+E(detail)+'</p><div>'+
+    (preview?'':'<button type="button" data-jump>'+link+'</button>')+(n.read?'':'<button type="button" data-seen>Okudum</button>')+'</div></article>';
+  }).join('')||'<div class="sub-empty"><b>'+(failText&&!preview?'Bildirimlere ulaşılamadı':onlyNew?'Okunmamış bildirim yok':'Henüz bildirim yok')+'</b><p>'+
+   (failText&&!preview?'Bağlantını kontrol edip yenile.':onlyNew?'Tümünü görmek için filtreyi kapat.':'Paket talepleri ve yaklaşan bitiş tarihleri burada görünecek.')+'</p></div>';
+  if(feedHTML!==body){feed.innerHTML=body;feedHTML=body}
+ }
+ async function updateFeed(ids=[]){
+  if(!pollTimer)return;
+  if(inFlight){queued=true;for(const id of ids)pendingReads.add(id);return}
+  inFlight=true;const token=feedEpoch,ep=epoch();pollTime=Date.now();
+  const current=()=>token===feedEpoch&&ep===epoch();
+  paintFeed();
+  try{
+   let r;
+   do{
+    r=await rpc('bb_subscription_notices',{seen:ids.splice(0,500)});
+    if(!current())return;
+    if(!Array.isArray(r?.items)||!r.today)throw Error('NO_FEED');
+   }while(ids.length);
+   notices=r.items;feedDay=r.today;failText='';
+   if(!BB.tenant){
+    const n=notices.filter(x=>x.state==='pending').length;
+    $('rq-badge').textContent=n;$('rq-badge').hidden=!n;
+   }
+  }catch(err){
+   if(!current())return;
+   if(err.message==='FORBIDDEN'){resetInbox();return}
+   failText=notices.length?'Güncellenemedi. Son alınan liste gösteriliyor.':'Bildirimler alınamadı.';
+  }finally{
+   if(current()){
+    inFlight=false;paintFeed();
+    if(queued){queued=false;const next=Array.from(pendingReads);pendingReads.clear();updateFeed(next)}
+   }
+  }
+ }
+ function startInbox(){
+  bell.hidden=false;
+  if(!pollTimer)pollTimer=setInterval(()=>{if(!document.hidden)updateFeed()},60000);
+  updateFeed();
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pollTimer&&Date.now()-pollTime>15000)updateFeed()});
+ bell.onclick=()=>{
+  if(!pollTimer)return;
+  preview=onlyNew=false;inbox.showModal();paintFeed();feed.scrollTop=0;
+  if(failText||Date.now()-pollTime>5000)updateFeed();
+ };
+ $('sub-close').onclick=()=>inbox.close();
+ inbox.onclose=()=>{sample=[];preview=false;feed.replaceChildren();feedHTML=''};
+ unread.onclick=()=>{onlyNew=!onlyNew;paintFeed();feed.scrollTop=0};
+ sync.onclick=()=>updateFeed();
+ function seeRows(rows){
+  if(preview){rows.forEach(n=>n.read=true);paintFeed();return}
+  if(rows.length)updateFeed(rows.map(n=>n.id));
+ }
+ mark.onclick=()=>seeRows((preview?sample:notices).filter(n=>!n.read));
+ demo.onclick=()=>{
+  preview=!preview;onlyNew=false;
+  const d=feedDay||today||new Date().toISOString().slice(0,10);
+  sample=[
+   {id:'sample1',day:d,plan:'pro',name:'Örnek Kafe',state:'pending',kind:'switch'},
+   {id:'sample2',day:plusDays(d,3),plan:'premium',name:'Örnek Kafe',state:'due',kind:'term',days:3,trial:true},
+   {id:'sample3',day:plusDays(d,-3),plan:'premium',name:'Örnek Kafe',state:'completed',kind:'renew',read:true}
+  ];
+  paintFeed();feed.scrollTop=0;
+ };
+ feed.onclick=async e=>{
+  const b=e.target.closest('button'),row=b?.closest('[data-key]');
+  if(!row)return;
+  const n=(preview?sample:notices).find(x=>x.id===row.dataset.key);if(!n)return;
+  if(b.hasAttribute('data-seen')){seeRows([n]);return}
+  if(preview||!b.hasAttribute('data-jump'))return;
+  if(busy||sending){note.textContent='İşlem tamamlanınca tekrar dene.';return}
+  if(!n.read)seeRows([n]);
+  inbox.close();
+  if(BB.tenant){
+   const ep=epoch();document.querySelector('button[data-tab="overview"]').click();await myPlan();
+   if(ep!==epoch()||$('my-receipts').hidden)return;
+   $('my-receipts').open=true;$('my-receipts').scrollIntoView({block:'center'});
+  }else if(allowed){
+   destination=n.slug;search.value=n.slug;filter.value='';renderCards();nav.click();
+  }
+ };
+ function focusDestination(){
+  if(!destination)return;
+  const target=Array.from(list.children).find(el=>el.dataset.slug===destination);
+  destination='';
+  if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'})}
+ }
  const pending=x=>x?.request?.state==='pending',switching=x=>pending(x)&&x.request.kind==='switch';
  const reqPanel=$('customer-request'),rqKind=$('request-kind'),rqPlan=$('request-plan'),rqAction=$('request-action');
  const reqTitle=q=>plans[q.plan]+(q.kind==='switch'?' · Paket değişikliği':' · 30 günlük yenileme');
@@ -96,7 +221,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    const history=Array.isArray(r.recent)?r.recent:[];
    $('my-receipts-list').innerHTML='<p>'+(r.trial?'Deneme süresi boyunca ücret alınmaz.':'Aylık ücret '+money(r.fee||0))+' Otomatik kart tahsilatı yok.</p>'+
     (history.length?'<small>Son beş geçerli ödeme</small>'+history.map(h=>'<div><span>'+E(date(h.paid))+(h.renewed?' · '+E(date(h.renewed))+' tarihine kadar':'')+'</span><b>'+money(h.amount)+'</b></div>').join(''):'<p>Henüz geçerli tahsilat yok.</p>');
-   showRequest(r);$('my-receipts').hidden=false;
+   startInbox();showRequest(r);$('my-receipts').hidden=false;
    $('license-summary').textContent=plans[r.plan]+(r.trial?' · Ücretsiz deneme':'')+' · Son gün '+date(r.ends)+' · '+r.remaining+' gün kaldı';
  }
  function renderCards(){
@@ -129,6 +254,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  }
  $('renewal-pending-count').onclick=()=>{filter.value='requests';search.value='';renderCards();filter.focus();filter.scrollIntoView({block:'center'})};
  function reset(){
+  resetInbox();
   lastPlan=null;sending=false;reqPanel.hidden=true;$('request-note').textContent=$('rq-explain').textContent=$('rq-state').textContent='';$('renewal-pending-count').hidden=$('rq-badge').hidden=true;$('renewal-pending-count').textContent=$('rq-badge').textContent='';
   if(cycle.open)cycle.close();clearCycle();cycleForm.reset();
   $('my-receipts').open=false;$('my-receipts').hidden=true;$('my-receipts-list').replaceChildren();$('renew-preview').replaceChildren();
@@ -148,11 +274,11 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    if(op==='receipt'||op==='renew')$('ledger').open=true;
    if(dialog.open)dialog.close();
    if(filter.value==='requests'&&!items.some(pending))filter.value='';
-   render();info(({switch:'Paket değiştirildi. Ücret ve son gün korundu.',dismiss:'Talep kapatıldı. Tahsilat veya yenileme yapılmadı.',create:'İşletme oluşturuldu. 14 günlük deneme başladı.',suspend:'Erişim askıya alındı.',activate:'Askı kaldırıldı. Erişim abonelik tarihlerine göre belirlenir.',save:'Abonelik güncellendi.',receipt:'Tahsilat kaydedildi.',renew:'Tahsilat kaydedildi. Abonelik '+(data.until?date(data.until):'')+' tarihine kadar uzatıldı.',void:data.restore?'Tahsilat iptal edildi ve önceki aboneliğe dönüldü.':'Tahsilat iptal edildi. Abonelik değişmedi.'})[op]||'');
+   render();focusDestination();startInbox();info(({switch:'Paket değiştirildi. Ücret ve son gün korundu.',dismiss:'Talep kapatıldı. Tahsilat veya yenileme yapılmadı.',create:'İşletme oluşturuldu. 14 günlük deneme başladı.',suspend:'Erişim askıya alındı.',activate:'Askı kaldırıldı. Erişim abonelik tarihlerine göre belirlenir.',save:'Abonelik güncellendi.',receipt:'Tahsilat kaydedildi.',renew:'Tahsilat kaydedildi. Abonelik '+(data.until?date(data.until):'')+' tarihine kadar uzatıldı.',void:data.restore?'Tahsilat iptal edildi ve önceki aboneliğe dönüldü.':'Tahsilat iptal edildi. Abonelik değişmedi.'})[op]||'');
   }catch(err){
    if(ep!==epoch()||seq!==rev)return;
    if(initial||err.message==='FORBIDDEN'){reset();return}
-   month.value=period;
+   destination='';month.value=period;
    const message=errors[err.message]||'İşlem doğrulanamadı. Tekrar denemeden önce listeyi yenileyin.';
    info(message,true);if(dialog.open)$('license-error').textContent=message;
   }finally{if(seq===rev){busy=false;form.querySelector('fieldset').disabled=month.disabled=$('license-save').disabled=false}}
