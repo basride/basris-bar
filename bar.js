@@ -1,6 +1,6 @@
 /* Barın ek bölümleri: durum etiketi, üst şerit, barmen seçsin, etkinlikler, müzik kutusu, bilgi, masadan istek, mevsim, Wi-Fi, para birimi, bardak dolum animasyonu */
 /* ---- çoklu para birimi (USD: 50, EUR: 55) ---- */
-let PARA=(()=>{try{return localStorage.getItem('bar-para')||'TRY'}catch{return'TRY'}})();
+let PARA=(()=>{try{return window.BB.local.getItem('bar-para')||'TRY'}catch{return'TRY'}})();
 lira=n=>{
   const k=(window.SITE?.kurlar?.[PARA])||(PARA==='USD'?50:PARA==='EUR'?55:1);
   const v=n/k;
@@ -75,7 +75,7 @@ $('.el').addEventListener('click',e=>{const b=e.target.closest('[data-ics]');if(
 $('.sr').innerHTML=S.sorular.map(([a,b])=>`<details name="sss"><summary>${kac(a)}</summary><p>${kac(b)}</p></details>`).join('');
 const istekYaz=()=>{$('.ib').innerHTML=S.istekler.map((x,j)=>`<a class="dg" target="_blank" rel="noopener" href="${masaGecerli()?wa(masaYazi()+SO.istekler[j][1]):'#'}">${kac(x[0])}</a>`).join('')};istekYaz();
 $('.ib').addEventListener('click',e=>{if(e.target.closest('a')&&!masaGecerli()){e.preventDefault();const el=$('.ms [data-masa]');el.setCustomValidity(T('Lütfen geçerli bir masa numarası girin.'));el.reportValidity();el.focus()}});
-$$('[data-masa]').forEach(e=>{e.value=masa;e.oninput=()=>{masa=e.value.replace(/\D/g,'').slice(0,3).replace(/^0+/,'');$$('[data-masa]').forEach(x=>{x.value=masa;x.setCustomValidity('')});try{localStorage.setItem('bar-masa',masa)}catch{}istekYaz();sepetYaz();sarkiYaz()}});
+$$('[data-masa]').forEach(e=>{e.value=masa;e.oninput=()=>{masa=e.value.replace(/\D/g,'').slice(0,3).replace(/^0+/,'');$$('[data-masa]').forEach(x=>{x.value=masa;x.setCustomValidity('')});try{window.BB.local.setItem('bar-masa',masa)}catch{}istekYaz();sepetYaz();sarkiYaz()}});
 const wfBtn=$('#wifi-kopyala');if(wfBtn){wfBtn.onclick=async()=>{const sifre=wfBtn.dataset.sifre||'BasrisBar';try{await navigator.clipboard.writeText(sifre)}catch{const t=document.createElement('textarea');t.value=sifre;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch{}t.remove();if(!ok){const eski=wfBtn.textContent;wfBtn.textContent=T('Kopyalanamadı.');setTimeout(()=>wfBtn.textContent=eski,1800);return}}const eski=wfBtn.textContent;wfBtn.textContent=T('Kopyalandı!');wfBtn.classList.add('ok');setTimeout(()=>{wfBtn.textContent=eski;wfBtn.classList.remove('ok')},1800)}}
 /* ---- müzik kutusu ---- */
 const MK=$('.mk'),parca=()=>{const n=DR().n;return[...S.muzik].reverse().find(m=>n>=dk(m[0]))||S.muzik[S.muzik.length-1]};
@@ -111,8 +111,8 @@ function fiyatlariYenile() {
   const kur=$('#sepet-kur');kur.hidden=PARA==='TRY';kur.textContent=T('Tahmini kur; hesap TL üzerinden yapılır.');
 }
 
-$$('.dil button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.dil===LANG);b.onclick=()=>{if(b.dataset.dil===LANG)return;if(B)bitir(p>=.5);try{localStorage.setItem('bar-dil',b.dataset.dil);sessionStorage.setItem('bar-view-v12',JSON.stringify({group:G,product:su,filter:filtre,search:$('#menu-ara').value,scroll:scrollY,evening:aksamEl}));sessionStorage.setItem('bar-intro-seen','1');history.scrollRestoration='manual'}catch{}location.reload()}});
-$$('.para button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.para===PARA);b.onclick=()=>{if(b.dataset.para===PARA)return;PARA=b.dataset.para;try{localStorage.setItem('bar-para',PARA)}catch{}fiyatlariYenile()}});
+$$('.dil button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.dil===LANG);b.onclick=()=>{if(b.dataset.dil===LANG)return;if(B)bitir(p>=.5);try{window.BB.local.setItem('bar-dil',b.dataset.dil);window.BB.session.setItem('bar-view-v12',JSON.stringify({group:G,product:su,filter:filtre,search:$('#menu-ara').value,scroll:scrollY,evening:aksamEl}));window.BB.session.setItem('bar-intro-seen','1');history.scrollRestoration='manual'}catch{}location.reload()}});
+$$('.para button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.para===PARA);b.onclick=()=>{if(b.dataset.para===PARA)return;PARA=b.dataset.para;try{window.BB.local.setItem('bar-para',PARA)}catch{}fiyatlariYenile()}});
 fiyatlariYenile();saatYaz();setInterval(saatYaz,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)saatYaz()});
 if(Number.isFinite(gorunum?.scroll)){const geri=()=>window.scrollTo({top:gorunum.scroll,behavior:'instant'});requestAnimationFrame(geri);document.fonts?.ready.then(geri);setTimeout(()=>{geri();try{history.scrollRestoration='auto'}catch{}},150)}
 /* ---- mekânda paylaş: sadece menü kartları için 9:16 hikâye kartı ---- */

@@ -8,12 +8,12 @@ const etiket=u=>S.logo&&!u.etiketsiz&&!OY?`<img class="etiket" src="${S.logoKucu
 const bardak=(u,c='',s='')=>`<span class="by ${c}" style="${s}"><img src="${u.resim}" alt="">${S.logo?etiket(u):''}</span>`;
 const urun=(u,ek='',lazy=false)=>`<div class="kahraman" ${ek}><img src="${u.resim}" alt="" draggable="false" decoding="async" ${lazy?'loading="lazy"':''} ${u.boy?`style="height:${u.boy}%"`:''}>${lazy?etiket(u).replace('<img ','<img loading="lazy" decoding="async" '):etiket(u)}</div>`;
 /* ürün grupları (icerik.js içinde gruplar yoksa hepsi tek gruptur) */
-let gorunum=null;try{gorunum=JSON.parse(sessionStorage.getItem('bar-view-v12')||'null');sessionStorage.removeItem('bar-view-v12')}catch{}
-const ilkGrup=S.gruplar?.[0]?.[0]||'',izinliGrup=k=>{if(!S.gruplar?.some(g=>g[0]===k))return false;if(k!==S.yasSor)return true;try{return sessionStorage.getItem('yas')==='1'}catch{return false}};
+let gorunum=null;try{gorunum=JSON.parse(window.BB.session.getItem('bar-view-v12')||'null');window.BB.session.removeItem('bar-view-v12')}catch{}
+const ilkGrup=S.gruplar?.[0]?.[0]||'',izinliGrup=k=>{if(!S.gruplar?.some(g=>g[0]===k))return false;if(k!==S.yasSor)return true;try{return window.BB.session.getItem('yas')==='1'}catch{return false}};
 let G=izinliGrup(gorunum?.group)?gorunum.group:ilkGrup;const LI=()=>U.map((u,i)=>i).filter(i=>!window.BB?.products["i"+i]?.archived&&(!G||(U[i].grup||ilkGrup)===G));
 const ilkUrun=LI().includes(gorunum?.product)?gorunum.product:LI()[0]||0;
 /* Azaltılmış hareket tercihini varsayılan olarak uygula; ziyaretçi değiştirebilir. */
-const hareketTercihi=matchMedia('(prefers-reduced-motion: reduce)');let hareketElle=null;try{hareketElle=localStorage.getItem('hareket')}catch{}
+const hareketTercihi=matchMedia('(prefers-reduced-motion: reduce)');let hareketElle=null;try{hareketElle=window.BB.local.getItem('hareket')}catch{}
 let sakin=hareketElle==='0'||(hareketElle!=='1'&&hareketTercihi.matches);
 document.documentElement.classList.toggle('sakin',sakin);
 
@@ -58,7 +58,7 @@ addEventListener('resize',()=>{olc(A);B&&olc(B);ciz(0)});
 function don(n){canliKare=0;if(!gorunur||document.hidden||sakin)return;if(!mobilHareket.matches||n-sonKare>=30){sonKare=n;fx+=(-mx-fx)*.06;fy+=(-my-fy)*.06;ciz(n/1000);efektCiz(n)}vitrinBaslat()}
 const hareketBtn=$('#hareket-btn');function hareketYaz(){hareketBtn.textContent=T(sakin?'Animasyonları aç':'Animasyonları kapat');hareketBtn.setAttribute('aria-pressed',!sakin)}
 function hareketAyarla(v){if(sakin===v){hareketYaz();return}sakin=v;document.documentElement.classList.toggle('sakin',sakin);if(sakin){if(B)bitir(p>=.5);if(canliKare){cancelAnimationFrame(canliKare);canliKare=0}fx=fy=0;if(A){ciz(0);efektCiz(performance.now())}}else vitrinBaslat();hareketYaz();if(typeof seritBaslat==='function')seritBaslat()}
-hareketBtn.onclick=()=>{hareketElle=sakin?'1':'0';try{localStorage.setItem('hareket',hareketElle)}catch{}hareketAyarla(!sakin)};hareketYaz();hareketTercihi.addEventListener?.('change',e=>{if(hareketElle!=='0'&&hareketElle!=='1')hareketAyarla(e.matches)});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(canliKare)cancelAnimationFrame(canliKare);canliKare=0}else{vitrinBaslat();seritBaslat()}});
+hareketBtn.onclick=()=>{hareketElle=sakin?'1':'0';try{window.BB.local.setItem('hareket',hareketElle)}catch{}hareketAyarla(!sakin)};hareketYaz();hareketTercihi.addEventListener?.('change',e=>{if(hareketElle!=='0'&&hareketElle!=='1')hareketAyarla(e.matches)});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(canliKare)cancelAnimationFrame(canliKare);canliKare=0}else{vitrinBaslat();seritBaslat()}});
 let seritBaslat=()=>{};const yan=$('.kayan div'),seritYaz=()=>{const s=LI().map(i=>U[i]).map(u=>`<span style="--r:${u.serit||u.renk[3]}">${u.dev}</span>`).join('');yan.innerHTML=s+s+s};if(yan){seritYaz();
  /* kayan şerit: kendi akar, sayfa kaydıkça hızlanır, elle de çekilir */
  const kap=yan.parentNode;let x=0,hiz=0,sy=scrollY,tx=null,son=0,kare=0,aktif=false;const cizSerit=()=>{const b=yan.scrollWidth/3;if(b){x=((x%b)+b)%b;yan.style.transform=`translate3d(${-x}px,0,0) skewX(${sakin?0:Math.max(-9,Math.min(9,-hiz*.5))}deg)`}};kap.onpointerdown=e=>{tx=e.clientX;kap.setPointerCapture(e.pointerId)};kap.onpointermove=e=>{if(tx!==null){hiz=tx-e.clientX;x+=hiz;tx=e.clientX;if(sakin)cizSerit()}};kap.onpointerup=kap.onpointercancel=()=>tx=null;

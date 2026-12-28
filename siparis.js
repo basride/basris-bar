@@ -28,7 +28,7 @@ function promoRender(){
 }
 
 /* İçecek paneli, menü ve sepet */
-const oku=(k,b)=>{try{return JSON.parse(localStorage.getItem(k))??b}catch{return b}},sakla=(k,d)=>{try{localStorage.setItem(k,JSON.stringify(d))}catch{}};
+const oku=(k,b)=>{try{return JSON.parse(window.BB.local.getItem(k))??b}catch{return b}},sakla=(k,d)=>{try{window.BB.local.setItem(k,JSON.stringify(d))}catch{}};
 const optionId=s=>s.a!==undefined?'a'+s.a:'i'+s.i;
 const optionVersion=s=>BB.extraVersions?.[optionId(s)]||null;
 const optionRows=s=>s.a!==undefined?(S.atistirma[s.a][7]||[]):U[s.i].ekler;
@@ -183,11 +183,11 @@ $('.kartlar').innerHTML=U.map((u,i)=>`<article class="kart" data-k="${kac(u.kate
 $('.sz').onclick=e=>{const b=e.target.closest('button');if(!b)return;filtre=b.dataset.filter;$$('.sz button').forEach(x=>x.setAttribute('aria-pressed',x===b));suz(filtre)};
 $('.kartlar').onclick=e=>{const d=e.target.dataset;if(d.fav!==undefined){favToggle(+d.fav);return}if(d.git){V.scrollIntoView();git(+d.git)}if(d.ekle)koy(duz(+d.ekle),1)};
 const mlzYaz=()=>{const l=LI();$('.mlz').innerHTML=S.malzemeler.filter(m=>l.includes(m[3])).map(m=>`<div style="${renk(U[m[3]])}"><img src="img/${m[0]}.webp" alt="" loading="lazy" decoding="async"><h3>${kac(m[1])}</h3><p>${kac(m[2])}</p></div>`).join('')};
-const GR=$$('.gr'),yas=$('.yas');let yasTamam=false;try{yasTamam=sessionStorage.getItem('yas')==='1'}catch{}
+const GR=$$('.gr'),yas=$('.yas');let yasTamam=false;try{yasTamam=window.BB.session.getItem('yas')==='1'}catch{}
 const grYaz=()=>GR.forEach(g=>g.innerHTML=S.gruplar.map(([k,a])=>`<button type="button" data-g="${k}" aria-pressed="${k===G}">${kac(a)}</button>`).join('')+(S.atistirma&&g.closest('.vitrin')?'<a href="#atistirmalik">'+T('Atıştırmalıklar')+'</a>':''));
 function grupAc(k){if(k===G||!S.gruplar.some(g=>g[0]===k))return;window.bsN++;if(k===S.yasSor&&!yasTamam){yas.dataset.g=k;yas.showModal();return}const y=S.gruplar.findIndex(g=>g[0]===k)>S.gruplar.findIndex(g=>g[0]===G)?1:-1;if(B)bitir(p>.5);G=k;grYaz();seciciYaz();szYaz();mlzYaz();seritYaz();ruhYaz();altYaz();akYaz();git(LI()[0],y)}
 if(S.gruplar){V.classList.add('gruplu');grYaz();GR.forEach(g=>g.onclick=e=>{const b=e.target.closest('button');b&&grupAc(b.dataset.g)});
- yas.onclick=e=>{const c=e.target.dataset.y;if(!c)return;yas.close();if(c==='1'){yasTamam=true;try{sessionStorage.setItem('yas','1')}catch{}grupAc(yas.dataset.g)}}}else GR.forEach(g=>g.remove());
+ yas.onclick=e=>{const c=e.target.dataset.y;if(!c)return;yas.close();if(c==='1'){yasTamam=true;try{window.BB.session.setItem('yas','1')}catch{}grupAc(yas.dataset.g)}}}else GR.forEach(g=>g.remove());
 const RB=$('.ruh');let rS=0,rK=0;const ruhYaz=(s=0)=>{if(!S.ruh)return;rK=s===rS?rK+1:0;rS=s;const l=S.ruh[G],ad=l[s][1][rK%l[s][1].length],i=LI().find(j=>U[j].ad===ad)??LI()[0],u=U[i];RB.style.cssText=renk(u);
  $('.rs').innerHTML=l.map((x,j)=>`<button type="button" data-r="${j}" aria-pressed="${j===s}">${kac(x[0])}</button>`).join('');
  oneriYaz(i,-1)};
@@ -206,7 +206,7 @@ const CP=$('.cephe');if(S.cephe){CP.innerHTML=`<img src="${S.cephe[0]}" srcset="
 $('#hb').textContent=S.hikaye[0];$('#hy').textContent=S.hikaye[1];$('.adim').innerHTML=S.adimlar.map(a=>`<li><h3>${kac(a[0])}</h3><span>${kac(a[1])}</span></li>`).join('');
 $$('[data-m]').forEach(e=>{if(S.logo){e.classList.add('lg');e.innerHTML=`<img src="${e.closest('.ust')?S.logoKucuk||S.logo:S.logo}" alt="${kac(S.marka)}">`}else e.textContent=S.marka});document.body.classList.toggle('logolu',!!S.logo);$$('[data-s]').forEach(e=>e.textContent=S.slogan);$('#yer').textContent=(S.adres?S.adres+' · ':'')+T('Her gün')+' '+nk(S.saat.acilis+' – '+S.saat.kapanis);document.title=S.marka+' | '+T('Dijital Menü');
 const bf=$('.alt .buyuk');bf.style.fontSize=`min(${92/(S.marka.length*.47)}vw,300px)`;
-const PR=$('.perde');let perdeGoruldu=!!gorunum;try{perdeGoruldu=perdeGoruldu||sessionStorage.getItem('bar-intro-seen')==='1'||sessionStorage.getItem('bar-yer')!==null;sessionStorage.setItem('bar-intro-seen','1')}catch{}if(S.acilis&&!sakin&&!perdeGoruldu){PR.classList.add('ac');PR.removeAttribute('aria-hidden');const[a,b]=S.acilis;PR.innerHTML=`<s></s><s></s><s></s>${bardak(U[LI()[2]??LI()[0]],'pb sol')}${bardak(U[LI()[3]??LI()[0]],'pb sag')}${['cekirdek','cilek','portakal','lime','ananas','yaprak'].map((n,i)=>`<img class="pm" style="--n:${i}" src="img/${n}.webp" alt="">`).join('')}<div class="po"><div class="ps"><b>${kac(a[0])}</b><img src="${S.logo}" alt=""><b>${kac(a[1])}</b></div><p>${cik(b)}</p></div><button type="button" class="dg acilis-atla">${T('Atla')}</button>`;PR.onclick=()=>PR.style.animation='perde .5s cubic-bezier(.7,0,.2,1) forwards';$('.acilis-atla',PR).onclick=e=>{e.stopPropagation();PR.remove()};PR.onanimationend=e=>{if(e.target===PR)PR.remove()}}else PR.remove();
+const PR=$('.perde');let perdeGoruldu=!!gorunum;try{perdeGoruldu=perdeGoruldu||window.BB.session.getItem('bar-intro-seen')==='1'||window.BB.session.getItem('bar-yer')!==null;window.BB.session.setItem('bar-intro-seen','1')}catch{}if(S.acilis&&!sakin&&!perdeGoruldu){PR.classList.add('ac');PR.removeAttribute('aria-hidden');const[a,b]=S.acilis;PR.innerHTML=`<s></s><s></s><s></s>${bardak(U[LI()[2]??LI()[0]],'pb sol')}${bardak(U[LI()[3]??LI()[0]],'pb sag')}${['cekirdek','cilek','portakal','lime','ananas','yaprak'].map((n,i)=>`<img class="pm" style="--n:${i}" src="img/${n}.webp" alt="">`).join('')}<div class="po"><div class="ps"><b>${kac(a[0])}</b><img src="${S.logo}" alt=""><b>${kac(a[1])}</b></div><p>${cik(b)}</p></div><button type="button" class="dg acilis-atla">${T('Atla')}</button>`;PR.onclick=()=>PR.style.animation='perde .5s cubic-bezier(.7,0,.2,1) forwards';$('.acilis-atla',PR).onclick=e=>{e.stopPropagation();PR.remove()};PR.onanimationend=e=>{if(e.target===PR)PR.remove()}}else PR.remove();
 ac();sepetYaz();
 $('#promo-menu-list').onclick=e=>{const b=e.target.closest('[data-promo-add]');if(!b)return;const s=promoCandidate(b.dataset.promoAdd,true);if(s){delete s.n;koy(s,1)}};
 

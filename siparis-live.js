@@ -10,18 +10,18 @@
  let memorySet=false;
  function setPending(p){
   memoryPending=p;memorySet=true;
-  try{if(p)sessionStorage.setItem(pendingKey,JSON.stringify(p));else sessionStorage.removeItem(pendingKey)}catch{}
+  try{if(p)window.BB.session.setItem(pendingKey,JSON.stringify(p));else window.BB.session.removeItem(pendingKey)}catch{}
  }
  function getPending(){
   if(memorySet)return memoryPending;
   try{
-   const entry=sessionStorage.getItem(pendingKey);
+   const entry=window.BB.session.getItem(pendingKey);
    if(entry)return JSON.parse(entry);
-   const legacy=JSON.parse(sessionStorage.getItem('bb-pending')||'null');
+   const legacy=JSON.parse(window.BB.session.getItem('bb-pending')||'null');
    if(legacy&&B.token){
     const order=JSON.parse(legacy.fingerprint);
     if(order.p_table===+B.token.n&&order.p_table_token===B.token.k){
-     setPending(legacy);sessionStorage.removeItem('bb-pending');return legacy
+     setPending(legacy);window.BB.session.removeItem('bb-pending');return legacy
     }
    }
   }catch{}
@@ -43,7 +43,7 @@
    }
    el.setAttribute('aria-disabled',String(!navigator.onLine||busy||!!mismatch||(!pending&&B.ready&&B.promoReady&&!B.settings.orders_enabled)));
   }else if(!S.whatsapp){el.hidden=true;tip.textContent=BBBrand.live?tr('Sipariş için masanızdaki QR kodu okutun.','Scan your table QR code to order.'):tr('İletişim bilgisi doğrulanamadı. Menüyü yenileyin.','Contact unavailable. Reload the menu.')}else{el.innerHTML=original;el.target='_blank';el.removeAttribute('aria-disabled');tip.textContent=tr('Canlı sipariş için masanızın özel bağlantısını kullanın.','Use your table’s special link for live orders.')}
-  try{const k=sessionStorage.getItem('bb-last'),n=sessionStorage.getItem('bb-last-table'),ok=!!(t&&String(t.n)===n&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(k||''));last.hidden=quick.hidden=!ok;if(ok){last.href=quick.href='takip.html#'+k;last.textContent=tr('Son siparişimi takip et','Track my last order');quick.textContent=tr('Masam','My table')}}catch{}
+  try{const k=window.BB.session.getItem('bb-last'),n=window.BB.session.getItem('bb-last-table'),ok=!!(t&&String(t.n)===n&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(k||''));last.hidden=quick.hidden=!ok;if(ok){last.href=quick.href=B.link('takip.html')+'#'+k;last.textContent=tr('Son siparişimi takip et','Track my last order');quick.textContent=tr('Masam','My table')}}catch{}
  }
  function setBusy(v){busy=v;dialog.setAttribute('aria-busy',String(v));restore.disabled=v;for(const x of dialog.querySelectorAll('header,.cart-scroll,#temizle-onay,#cart-alert'))x.inert=v;sync();if(v)el.focus({preventScroll:true})}
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});dialog.addEventListener('click',e=>{if(busy&&e.target!==el){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -57,15 +57,15 @@
    const r=await B.rpc('bb_submit_order',{...p.old,p_expected_total:p.expected,p_request_id:p.id});
    if(!/^[0-9a-f-]{36}$/i.test(r?.tracking_token||''))throw Error('UNKNOWN');
    setPending(null);
-   try{sessionStorage.setItem('bb-last',r.tracking_token);sessionStorage.setItem('bb-last-table',String(p.old.p_table))}catch{}
+   try{window.BB.session.setItem('bb-last',r.tracking_token);window.BB.session.setItem('bb-last-table',String(p.old.p_table))}catch{}
    if(JSON.stringify(lines.map(cleanCartLine))===JSON.stringify(sepet)&&servisNot.trim()===p.old.p_note&&odemeTip===p.old.p_payment){sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');sepetYaz()}
-   location.href='takip.html#'+r.tracking_token;
+   location.href=B.link('takip.html')+'#'+r.tracking_token;
   }catch(err){if(definite.has(err.message))setPending(null);setBusy(false);tip.textContent=msg(err)}
   return;
  }
  if(!confirm(tr('Mevcut sepet yerine önceki doğrulanmamış sepet geri yüklensin mi?','Replace the current cart with the previous unconfirmed cart?')))return;
  cartAlertClear();sepet=lines;servisNot=p.old.p_note;odemeTip=p.old.p_payment;sakla('bar-snot',servisNot);sakla('bar-odeme',odemeTip);sepetYaz();sync()};
- if(B.token){masa=B.token.n;try{localStorage.setItem('bar-masa',masa)}catch{}document.querySelectorAll('[data-masa]').forEach(e=>{e.value=masa;e.readOnly=true});sepetYaz()}
+ if(B.token){masa=B.token.n;try{window.BB.local.setItem('bar-masa',masa)}catch{}document.querySelectorAll('[data-masa]').forEach(e=>{e.value=masa;e.readOnly=true});sepetYaz()}
  dialog.addEventListener('input',()=>{if(!busy)queueMicrotask(sync)});dialog.addEventListener('click',e=>{if(!busy&&e.target!==el)queueMicrotask(sync)});dialog.addEventListener('toggle',()=>{sync();if(dialog.open)refreshPricing()});document.querySelector('#sepetac').addEventListener('click',sync);document.querySelectorAll('[data-dil]').forEach(e=>e.addEventListener('click',()=>setTimeout(sync,0)));sync();
  const status=document.querySelector('#menu-connection');
  const retry=document.createElement('button');retry.type='button';retry.className='menu-retry';
@@ -130,8 +130,8 @@
    const body={...bodyFor(t),p_expected_total:expected,p_request_id:request.id};
    tip.textContent=tr('Sipariş gönderiliyor…','Sending order…');
    const r=await B.rpc('bb_submit_order',body);if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r?.tracking_token||''))throw Error('UNKNOWN');
-   try{sessionStorage.setItem('bb-last',r.tracking_token);sessionStorage.setItem('bb-last-table',String(t.n))}catch{}
-   setPending(null);sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');sepetYaz();location.href='takip.html#'+r.tracking_token
+   try{window.BB.session.setItem('bb-last',r.tracking_token);window.BB.session.setItem('bb-last-table',String(t.n))}catch{}
+   setPending(null);sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');sepetYaz();location.href=B.link('takip.html')+'#'+r.tracking_token
   }catch(err){if(definite.has(err.message))setPending(null);setBusy(false);tip.textContent=definite.has(err.message)?msg(err):tr('Sipariş sonucunu doğrulayamadık. Aynı sepetle tekrar deneyin; sipariş numarası korunuyor.','Order confirmation failed. Retry with the same cart; the order ID is retained.');return}
   finally{if(busy)setBusy(false)}
  },true);

@@ -5,8 +5,8 @@
  let data=null,loading=false,online=false,sending=null,lastSig='',generation=0;
  function connection(ok,msg){online=ok;$('track-status').className='connection '+(ok?'online':'offline');$('track-status').querySelector('span').textContent=msg;renderButtons()}
  function unavailable(title,copy){data=null;lastSig='';$('items').replaceChildren();$('bill-items').replaceChildren();$('steps').replaceChildren();$('details').hidden=true;$('unavailable').hidden=false;$('error-title').textContent=title;$('error-copy').textContent=copy;connection(false,'Takip bağlantısı');clearLast()}
- function clearLast(){try{if(sessionStorage.getItem('bb-last')===token){sessionStorage.removeItem('bb-last');sessionStorage.removeItem('bb-last-table')}}catch{}}
- function remember(r){try{const t=JSON.parse(sessionStorage.getItem('bb-table')||'null');if(r.bill?.open&&String(t?.n)===String(r.table_no)){sessionStorage.setItem('bb-last',token);sessionStorage.setItem('bb-last-table',String(r.table_no))}else if(!r.bill?.open||sessionStorage.getItem('bb-last')===token)clearLast()}catch{}}
+ function clearLast(){try{if(window.BB.session.getItem('bb-last')===token){window.BB.session.removeItem('bb-last');window.BB.session.removeItem('bb-last-table')}}catch{}}
+ function remember(r){try{const t=JSON.parse(window.BB.session.getItem('bb-table')||'null');if(r.bill?.open&&String(t?.n)===String(r.table_no)){window.BB.session.setItem('bb-last',token);window.BB.session.setItem('bb-last-table',String(r.table_no))}else if(!r.bill?.open||window.BB.session.getItem('bb-last')===token)clearLast()}catch{}}
  function pic(i){const id=String(i.id||''),n=+id.slice(1),s=window.SITE;return /^i\d+$/.test(id)?s?.urunler?.[n]?.kucuk||s?.urunler?.[n]?.resim:/^a\d+$/.test(id)?s?.atistirma?.[n]?.[5]:null}
  function item(i){const image=pic(i);return '<div class="product">'+(image?'<img src="'+E(image)+'" loading="lazy" alt="">':'<span class="fallback" aria-hidden="true">•</span>')+'<div><b>'+E(i.n)+'× '+E(i.name)+'</b>'+(i.details?'<small>'+E(i.details)+'</small>':'')+'</div><strong>'+money(Number(i.n)*Number(i.unit_price))+'</strong></div>'}
  function badge(s){return '<span class="badge '+E(s)+'">'+E(labels[s]||s)+'</span>'}
@@ -19,10 +19,10 @@
  if(r.bill?.open){const b=r.bill;$('bill-count').textContent=b.count+' sipariş';$('bill-items').innerHTML=b.orders.map(o=>'<div class="bill-order '+E(o.status)+'"><div class="bill-order-head"><span>'+fmt(o.created_at)+'</span>'+badge(o.status)+'</div>'+o.items.map(item).join('')+'</div>').join('');$('bill-total').textContent=money(b.total);$('bill-paid').textContent=money(b.paid);$('bill-due').textContent=money(b.due)}
  }
  const open=!!r.bill?.open;$('services').hidden=!open;$('bill').hidden=!open;$('closed-message').hidden=r.bill?.open!==false;
- let saved;try{saved=JSON.parse(sessionStorage.getItem('bb-table')||'null')}catch{}
+ let saved;try{saved=JSON.parse(window.BB.session.getItem('bb-table')||'null')}catch{}
  const same=open&&String(saved?.n)===String(r.table_no)&&valid.test(saved?.k||'');
  $('menu-title').textContent=open?'Yeni bir sipariş?':'Dijital menü';$('menu-hint').textContent=same?'Eklenen ürünler mevcut masanızın adisyonuna işlenir.':open?'Tekrar sipariş vermek için mevcut masanızdaki QR kodu okutun.':'Yeni bir sipariş için masanızdaki QR kodu okutun.';
- $('menu-link').href=same?'./?masa='+encodeURIComponent(r.table_no):'./';$('menu-link').textContent=same?'Menüye dön ve sipariş ekle →':'Dijital menüyü aç →';renderButtons()
+ $('menu-link').href=BB.link(same?'./?masa='+encodeURIComponent(r.table_no):'./');$('menu-link').textContent=same?'Menüye dön ve sipariş ekle →':'Dijital menüyü aç →';renderButtons()
  }
  function renderButtons(){for(const b of document.querySelectorAll('[data-request]')){const k=b.dataset.request,s=data?.requests?.[k],pending=!!s?.pending,cooldown=!!s?.retry_at&&Date.parse(s.retry_at)>Date.now();b.disabled=!online||!data?.bill?.open||!!sending||pending||cooldown;b.textContent=sending===k?'…':pending?'İletildi':cooldown?'Karşılandı':k==='waiter'?'Çağır':'İste';$(k+'-state').textContent=pending?'Çağrınız ekibe iletildi · '+fmt(s.created_at):s?.resolved_at?'Çağrı tamamlandı · '+fmt(s.resolved_at)+(cooldown?' · Biraz bekleyin.':''):k==='waiter'?'Ekibimize masa numaranız iletilir.':'Hesabınızı masanıza isteyin.'}}
  function message(s,err=false){const m=$('request-message');m.hidden=!s;m.className=err?'error':'';m.textContent=s}

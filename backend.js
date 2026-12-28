@@ -2,8 +2,31 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
 (() => {
  const {url,key}=window.BB_CONFIG;
  const B=window.BB={ready:false,settings:null,products:{},token:null,promo:null,promoClock:0,promoReady:false};
+ const query=new URLSearchParams(location.search),slug=query.get('isletme');
+ B.tenant=slug===null||slug==='basris-bar'?'':slug||'!';
+ if(query.getAll('isletme').length>1||B.tenant&&!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(B.tenant))B.tenant='!';
+ const storage=kind=>Object.fromEntries(['getItem','setItem','removeItem'].map(fn=>[fn,(key,...args)=>window[kind][fn]((B.tenant?'bb28:'+B.tenant+':':'')+key,...args)]));
+ B.local=storage('localStorage');B.session=storage('sessionStorage');
+ B.link=path=>{if(!B.tenant)return path;const u=new URL(path,location.href);u.searchParams.set('isletme',B.tenant);return u.href};
+ B.matches=doc=>B.tenant?doc?.venue===B.tenant:!doc?.venue||doc.venue==='basris-bar';
+ B.block=()=>{
+  if(document.getElementById('bb-blocked'))return;
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  const card=document.createElement('main');card.id='bb-blocked';card.style.cssText='display:block;position:fixed;inset:0;z-index:2147483647;background:#14161e;color:#f4f3e9;padding:20vh 8vw;text-align:center;font:16px/1.6 system-ui;overflow:auto';
+  card.innerHTML='<h1 style="font:700 28px system-ui">İşletmeye ulaşılamıyor</h1><p>Bağlantı geçersiz, erişim durdurulmuş veya internet bağlantısı kesilmiş olabilir.</p><button style="margin:20px;padding:14px 24px;border:none;border-radius:12px;background:#f4bd69;color:#17171e;cursor:pointer">Tekrar dene</button>';
+  card.querySelector('button').onclick=()=>location.reload();
+  document.body.append(card);document.title='İşletmeye ulaşılamıyor';
+  for(const child of document.body.children)if(child!==card)child.inert=true;
+  document.documentElement.style.visibility='visible';
+ };
+ if(B.tenant){
+  document.querySelector('link[rel=manifest]')?.remove();
+  for(const link of document.querySelectorAll('a[href]'))if(['./','personel.html','yonetim.html'].includes(link.getAttribute('href')))link.href=B.link(link.getAttribute('href'));
+  const help=document.getElementById('staff-account-help');
+  if(help)help.textContent='Personel için doğrulanmış giriş hesabını platform yöneticisinden isteyin. Ardından ilgili e-postayı burada tanımlayın.';
+ }
  B.request=async(path,{method='GET',body,auth,timeout=12000,prefer}={})=>{
-  const h={apikey:key,'Content-Type':'application/json'};if(auth)h.Authorization='Bearer '+auth;if(prefer)h.Prefer=prefer;
+  if(B.tenant==='!')throw Error('INVALID_SITE');const h={apikey:key,'Content-Type':'application/json'};if(B.tenant&&path.startsWith('/rest/'))h['x-client-info']='bb28/'+B.tenant;if(auth)h.Authorization='Bearer '+auth;if(prefer)h.Prefer=prefer;
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout);
   try{const r=await fetch(url+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),signal:ctrl.signal,cache:'no-store'});const data=await r.json().catch(()=>null);if(!r.ok)throw Error(data?.message||data?.msg||data?.error_description||'HTTP '+r.status);return data;}finally{clearTimeout(timer)}
  };
@@ -23,7 +46,7 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
  B.refreshPromo=async({reuseMs=0}={})=>{
   if(promoFlight)return promoFlight;
   if(reuseMs&&Date.now()-promoAt<reuseMs)return B.promoReady;
-  promoFlight=(async()=>{try{const x=await B.rest('rpc/bb_campaigns_public',{method:'POST',body:{},timeout:3500});if(!B.catalogReady(x)||!Array.isArray(x?.campaigns)||!Array.isArray(x?.pairs)||!x.happy||x.happy.start!==x.settings.happy_start||x.happy.end!==x.settings.happy_end||x.happy.rate!==x.settings.happy_rate||x.happy.virgin_price!==x.settings.virgin_price||x.happy.orders_enabled!==x.settings.orders_enabled||!Number.isFinite(Date.parse(x.server_now)))throw Error('INVALID_PROMO');B.promo=x;B.promoReady=true;B.promoClock=Date.parse(x.server_now)-Date.now();promoAt=Date.now();return true}catch(e){B.promo=null;B.promoReady=false;promoAt=Date.now();return false}finally{promoFlight=null}})();return promoFlight
+  promoFlight=(async()=>{try{const x=await B.rest('rpc/bb_campaigns_public',{method:'POST',body:{},timeout:3500});if(!B.matches(x)||!B.catalogReady(x)||!Array.isArray(x?.campaigns)||!Array.isArray(x?.pairs)||!x.happy||x.happy.start!==x.settings.happy_start||x.happy.end!==x.settings.happy_end||x.happy.rate!==x.settings.happy_rate||x.happy.virgin_price!==x.settings.virgin_price||x.happy.orders_enabled!==x.settings.orders_enabled||!Number.isFinite(Date.parse(x.server_now)))throw Error('INVALID_PROMO');B.promo=x;B.promoReady=true;B.promoClock=Date.parse(x.server_now)-Date.now();promoAt=Date.now();return true}catch(e){B.promo=null;B.promoReady=false;promoAt=Date.now();return false}finally{promoFlight=null}})();return promoFlight
  };
  B.photoURL=path=>typeof path==='string'&&/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.webp$/.test(path)?url+'/storage/v1/object/public/bb-menu/'+path:'';
  B.signature=rows=>JSON.stringify(rows.map(x=>[x.id,x.archived,x.name,x.category,x.description,x.photo,x.extras_version]));
@@ -61,20 +84,20 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
   if(p.has('k')){
    if(valid)B.token={n,k};
    try{
-    const previous=JSON.parse(sessionStorage.getItem('bb-table')||'null');
+    const previous=JSON.parse(window.BB.session.getItem('bb-table')||'null');
     if(!valid||previous?.k!==k||previous?.n!==n){
-     sessionStorage.removeItem('bb-last');sessionStorage.removeItem('bb-last-table');
+     window.BB.session.removeItem('bb-last');window.BB.session.removeItem('bb-last-table');
     }
    }catch{}
-   try{if(valid)sessionStorage.setItem('bb-table',JSON.stringify(B.token));else sessionStorage.removeItem('bb-table')}catch{}
+   try{if(valid)window.BB.session.setItem('bb-table',JSON.stringify(B.token));else window.BB.session.removeItem('bb-table')}catch{}
    p.delete('k');try{history.replaceState(null,'',location.pathname+(p.size?'?'+p:'')+location.hash)}catch{}
-  }else try{const saved=JSON.parse(sessionStorage.getItem('bb-table')||'null');if(validNumber(saved?.n)&&validKey(saved?.k)&&(!p.has('masa')||saved.n===n))B.token=saved}catch{}
+  }else try{const saved=JSON.parse(window.BB.session.getItem('bb-table')||'null');if(validNumber(saved?.n)&&validKey(saved?.k)&&(!p.has('masa')||saved.n===n))B.token=saved}catch{}
   try {
    if(!await B.refreshPromo())throw Error('OFFLINE');
    applyInitial(B.promo.products,B.promo.settings);
-   try{localStorage.setItem('bb-menu-v25',JSON.stringify({products:B.promo.products,settings:B.promo.settings}))}catch{}
+   try{window.BB.local.setItem('bb-menu-v25',JSON.stringify({products:B.promo.products,settings:B.promo.settings}))}catch{}
   }catch(e){
-   try{const cached=JSON.parse(localStorage.getItem('bb-menu-v25'));if(B.catalogReady(cached))applyInitial(cached.products,cached.settings)}catch{}
+   if(B.tenant){B.ready=false;return}try{const cached=JSON.parse(window.BB.local.getItem('bb-menu-v25'));if(B.catalogReady(cached))applyInitial(cached.products,cached.settings)}catch{}
    B.ready=false;console.warn('Menu connection unavailable; using offline menu.')}
  };
 
