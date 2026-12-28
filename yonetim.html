@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://patyfnlzohfciaiwsyts.supabase.co/storage/v1/object/public/bb-menu/; connect-src 'self' https://patyfnlzohfciaiwsyts.supabase.co; frame-src https://open.spotify.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Basri’s Bar · Yönetim Paneli</title><link rel="icon" href="img/logo-k.webp"><link rel="stylesheet" href="admin-v15.css?v=15"><link rel="stylesheet" href="admin-v16.css?v=17"><link rel="stylesheet" href="admin-v18.css"><link rel="stylesheet" href="admin-v19.css"><link rel="stylesheet" href="staff-v19plus.css"><link rel="stylesheet" href="analytics-v20.css"><link rel="stylesheet" href="campaign-admin-v21.css"><link rel="stylesheet" href="recovery-v23.css"><link rel="stylesheet" href="catalog-v25.css"></head>
+<html lang="tr"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://patyfnlzohfciaiwsyts.supabase.co/storage/v1/object/public/bb-menu/; connect-src 'self' https://patyfnlzohfciaiwsyts.supabase.co; frame-src https://open.spotify.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Basri’s Bar · Yönetim Paneli</title><link rel="icon" href="img/logo-k.webp"><link rel="stylesheet" href="admin-v15.css?v=15"><link rel="stylesheet" href="admin-v16.css?v=17"><link rel="stylesheet" href="admin-v18.css"><link rel="stylesheet" href="admin-v19.css"><link rel="stylesheet" href="staff-v19plus.css"><link rel="stylesheet" href="analytics-v20.css"><link rel="stylesheet" href="campaign-admin-v21.css"><link rel="stylesheet" href="recovery-v23.css"><link rel="stylesheet" href="catalog-v25.css?v=26"></head>
 <body>
 <section id="login" class="login-view"><div class="login-art"><img src="img/cephe.webp" alt=""><div class="login-identity"><img src="img/logo-k.webp" alt=""><span>BASRI’S BAR</span></div></div><div class="login-side"><div class="login-card"><img class="login-logo" src="img/logo-k.webp" alt="Basri’s Bar"><h1>Yönetici girişi</h1><p class="muted">Siparişleri, masaları ve menüyü tek yerden yönet.</p><form id="login-form"><label>E-posta<input id="email" type="email" autocomplete="username" required></label><label>Şifre<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Giriş yap</button></form><p id="login-msg" role="status"></p><a href="personel.html" class="staff-login-link">Personel girişi →</a><a href="./" class="back-link">← Dijital menüye dön</a></div></div></section>
 <div id="dashboard" class="shell" hidden>
@@ -24,7 +24,7 @@
 </section>
 <section id="products" class="tab" hidden>
  <div class="section-heading"><div><h1>Menü ve fiyatlar</h1><p id="cat-count" class="muted"></p></div>
- <div class="cat-actions"><button id="cat-manage">Kategoriler</button><button class="primary" id="cat-add">+ Yeni ürün</button></div></div>
+ <div class="cat-actions"><button id="cat-bulk-open">Toplu fiyat</button><button id="cat-manage">Kategoriler</button><button class="primary" id="cat-add">+ Yeni ürün</button></div></div>
  <div class="cat-tools"><input id="search" type="search" placeholder="Ürün veya kategori ara" aria-label="Ürün ara">
  <select id="cat-filter" aria-label="Kategori filtresi"></select><select id="cat-view" aria-label="Ürün durumu"><option value="active">Menüde</option><option value="on">Satışta</option><option value="off">Satışa kapalı</option><option value="archive">Arşiv</option></select></div>
  <div class="card product-card" id="product-list"></div>
@@ -39,9 +39,20 @@
  <label>Açıklama<textarea id="cat-desc" maxlength="320" rows="3"></textarea></label>
  <div class="cat-grid"><label id="cat-price-label"><span>Fiyat (₺)</span><input id="cat-price" required type="number" min="1" max="100000" step="1"></label>
  <label class="cat-check"><input type="checkbox" id="cat-available"> Satışta</label></div>
- <small id="cat-note"></small><p class="cat-error" role="alert"></p>
+ <small id="cat-note"></small><section class="opt-box"><div class="opt-top"><h3>Ekstra seçenekler</h3><button type="button" id="cat-extra-add">+ Ekle</button></div>
+ <small id="cat-extra-note"></small><div id="cat-extras"></div>
+ <small>Ücretsiz seçenek için 0 girin. En fazla 12 seçenek ekleyebilirsiniz. Ad değişirse ilgili seçenek reçetesini gözden geçirin.</small></section>
+ <p class="cat-error" role="alert"></p>
  <div class="cat-actions"><button type="button" data-dismiss>Vazgeç</button><button class="primary">Ürünü kaydet</button></div>
  </form></dialog>
+ <dialog id="cat-bulk" aria-labelledby="cat-bulk-title"><form id="cat-bulk-form">
+ <h2 id="cat-bulk-title">Toplu fiyat güncelleme</h2>
+ <small>Menüdeki filtrelere uyan ürünlerin kayıtlı baz fiyatları kullanılır. Ekstralar, boy farkları ve alkolsüz kokteyl fiyatı değişmez.</small>
+ <div class="cat-grid"><label>İşlem<select id="cat-mode"><option value="up">% Artır</option><option value="down">% Azalt</option><option value="add">₺ Ekle</option><option value="sub">₺ Çıkar</option><option value="set">₺ Sabitle</option></select></label><label>Değer<input id="cat-amount" type="number" step="0.01" min="0.01" max="100000" required inputmode="decimal" placeholder="Örn. 10"></label></div>
+ <label><input type="checkbox" id="cat-all"> Tümünü seç</label>
+ <div id="cat-preview-list"></div><strong id="cat-summary" role="status"></strong>
+ <small>Sonuçlar en yakın tam liraya yuvarlanır. Yeni fiyat 1–100.000 ₺ aralığında olmalıdır.</small>
+ <p class="cat-error" role="alert"></p><div class="cat-actions"><button type="button" data-dismiss>Vazgeç</button><button class="primary" id="cat-apply" disabled>Fiyatları güncelle</button></div></form></dialog>
  <dialog id="cat-groups" aria-labelledby="cat-group-title"><form id="cat-group-form">
  <h2 id="cat-group-title">Kategoriler</h2><label>İşlem<select id="cat-original"></select></label>
  <label>Kategori adı<input id="cat-new" required maxlength="48"></label>
@@ -184,7 +195,11 @@
 </dialog>
 <dialog id="inv-recipe-dialog" class="bill-dialog inv-dialog inv-recipe-dialog" aria-labelledby="inv-recipe-title">
  <div class="card-head"><div><h2 id="inv-recipe-title">Reçeteyi düzenle</h2><p id="inv-recipe-name" class="muted"></p></div><button type="button" data-inv-close="inv-recipe-dialog" aria-label="Kapat">×</button></div>
- <form id="inv-recipe-form"><label id="inv-variant-label">Siparişteki seçenek metni<input name="variant" maxlength="1000" placeholder="Örn. Orta, Yulaf, Tam tatlı, Normal buz"></label><p id="inv-variant-help" class="muted inv-small"></p><div id="inv-recipe-lines"></div><button id="inv-line-add" type="button">+ Malzeme satırı</button><label id="inv-fallback-label" class="inv-check"><input type="checkbox" name="fallback"> Eşleşmeyen seçeneklerde de baz reçeteyi kullan (tahmini)</label><div id="inv-recipe-estimate" class="bill-amount"><span>1 porsiyon malzeme maliyeti</span><strong>—</strong></div><div class="bill-dialog-actions inv-recipe-actions"><button id="inv-recipe-delete" type="button" hidden>Reçeteyi kaldır</button><button type="button" data-inv-close="inv-recipe-dialog">Vazgeç</button><button type="submit" class="primary">Reçeteyi kaydet</button></div><p class="bill-error inv-error" role="status"></p></form>
+ <form id="inv-recipe-form"><label id="inv-variant-label">Siparişteki seçenek metni<input name="variant" maxlength="1000" placeholder="Örn. Orta, Yulaf, Tam tatlı, Normal buz"></label><p id="inv-variant-help" class="muted inv-small"></p><details id="inv-copy" class="opt-box"><summary>Başka reçeteden kopyala</summary>
+ <label>Kaynak reçete<select id="inv-source"></select></label>
+ <label>Miktar çarpanı<input type="number" id="inv-factor" min="0.001" max="1000" step="0.001" value="1" inputmode="decimal"></label>
+ <small>Örneğin 1,5 ile miktarlar %50 artar. Kaynak reçete değişmez.</small>
+ <button type="button" id="inv-use">Malzemeleri aktar</button></details><div id="inv-recipe-lines"></div><button id="inv-line-add" type="button">+ Malzeme satırı</button><label id="inv-fallback-label" class="inv-check"><input type="checkbox" name="fallback"> Eşleşmeyen seçeneklerde de baz reçeteyi kullan (tahmini)</label><div id="inv-recipe-estimate" class="bill-amount"><span>1 porsiyon malzeme maliyeti</span><strong>—</strong></div><div class="bill-dialog-actions inv-recipe-actions"><button id="inv-recipe-delete" type="button" hidden>Reçeteyi kaldır</button><button type="button" data-inv-close="inv-recipe-dialog">Vazgeç</button><button type="submit" class="primary">Reçeteyi kaydet</button></div><p class="bill-error inv-error" role="status"></p></form>
 </dialog>
 
 
@@ -200,5 +215,5 @@
  <div class="bill-dialog-actions"><button type="button" id="staff-cancel">Vazgeç</button><button class="primary" type="submit">Yetkileri kaydet</button></div><p id="staff-form-error" class="bill-error" role="status"></p></form>
 </dialog>
 
-<script src="icerik.js?v=14"></script><script src="backend.js?v=25"></script><script src="qr.js?v=15"></script><script src="recovery-v23.js?v=25"></script><script src="catalog-v25.js"></script><script src="yonetim.js?v=25"></script>
+<script src="icerik.js?v=14"></script><script src="backend.js?v=26"></script><script src="qr.js?v=15"></script><script src="recovery-v23.js?v=25"></script><script src="catalog-v25.js?v=26"></script><script src="yonetim.js?v=26"></script>
 </body></html>

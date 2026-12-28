@@ -26,20 +26,22 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
   promoFlight=(async()=>{try{const x=await B.rest('rpc/bb_campaigns_public',{method:'POST',body:{},timeout:3500});if(!B.catalogReady(x)||!Array.isArray(x?.campaigns)||!Array.isArray(x?.pairs)||!x.happy||x.happy.start!==x.settings.happy_start||x.happy.end!==x.settings.happy_end||x.happy.rate!==x.settings.happy_rate||x.happy.virgin_price!==x.settings.virgin_price||x.happy.orders_enabled!==x.settings.orders_enabled||!Number.isFinite(Date.parse(x.server_now)))throw Error('INVALID_PROMO');B.promo=x;B.promoReady=true;B.promoClock=Date.parse(x.server_now)-Date.now();promoAt=Date.now();return true}catch(e){B.promo=null;B.promoReady=false;promoAt=Date.now();return false}finally{promoFlight=null}})();return promoFlight
  };
  B.photoURL=path=>typeof path==='string'&&/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.webp$/.test(path)?url+'/storage/v1/object/public/bb-menu/'+path:'';
- B.signature=rows=>JSON.stringify(rows.map(x=>[x.id,x.archived,x.name,x.category,x.description,x.photo]));
+ B.signature=rows=>JSON.stringify(rows.map(x=>[x.id,x.archived,x.name,x.category,x.description,x.photo,x.extras_version]));
  function mergeCatalog(s,rows){
   B.initialSignature=B.signature(rows);
+  B.extraVersions=Object.fromEntries(rows.map(p=>[p.id,p.extras_version||null]));
   const original=new Map(s.urunler.map((u,i)=>[u.ad,i]));
   for(const x of rows){
    const i=+x.id.slice(1),photo=B.photoURL(x.photo);
    if(x.id.startsWith('a')){
     const a=s.atistirma[i]??=['','',0,'','','img/logo-k.webp'];
-    a[0]=x.name??a[0];a[1]=x.description??a[1];a[2]=x.price;a[5]=photo||a[5];a[6]=x.category;
+    a[0]=x.name??a[0];a[1]=x.description??a[1];a[2]=x.price;a[5]=photo||a[5];a[6]=x.category;a[7]=x.extras||[];
     continue;
    }
    const cocktail=x.kind==='cocktail';
    const u=s.urunler[i]??={grup:cocktail?'kokteyl':'alkolsuz',etiketsiz:1,dev:'BASRI’S',renk:['#61b7b0','#134044','#ffffff24','#ffe59f','#202329','#ffffff'],ucusan:['buz','yaprak','limon','buz'],etiketler:[],resim:'img/logo-k.webp',ekler:[],icinde:cocktail?[]:null,sutsuz:x.milkless,boy:78,aciklama:'',custom:true};
    u.ad=x.name??u.ad;u.kategori=x.category??u.kategori;u.fiyat=x.price;u.aciklama=x.description??u.aciklama;
+   if(Array.isArray(x.extras))u.ekler=x.extras;
    if(u.custom){u.tur=u.kategori;u.vurgu=u.kategori}
    if(photo){u.resim=u.kucuk=photo;u.etiketsiz=1;u.boy=78}
   }

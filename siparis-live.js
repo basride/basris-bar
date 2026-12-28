@@ -34,7 +34,9 @@
   if(t){
    el.textContent=pending?tr('Siparişi yeniden doğrula →','Verify previous order →'):tr('Siparişi bara gönder →','Send order to bar →');el.removeAttribute('target');el.href='#';
    const mismatch=pending&&pending.fingerprint!==JSON.stringify(bodyFor(t));restore.hidden=!mismatch||busy;
-   tip.textContent=busy?tip.textContent:mismatch?tr('Önceki siparişin sonucu belirsiz. Yeni sipariş göndermeden önce önceki sepeti geri yükleyip doğrulayın.','Previous order is unconfirmed. Restore and verify the previous cart before sending a new order.'):pending?tr('Önceki gönderim doğrulanamadı. Aynı sipariş numarasıyla tekrar deneyin; çift sipariş oluşmaz.','Previous submission is unconfirmed. Retrying uses the same order ID.'):B.ready&&B.promoReady&&B.settings.orders_enabled?tr('Siparişiniz doğrudan yönetim paneline gider.','Your order is sent directly to the bar.'):B.ready&&B.promoReady&&!B.settings.orders_enabled?tr('Canlı sipariş şu anda kapalı.','Live orders are currently unavailable.'):tr('Güncel fiyatlar henüz doğrulanmadı. Bağlantıyı kontrol edip yeniden deneyin.','Current prices are not verified. Check your connection and retry.');
+   const changed=mismatch&&pending.old.p_items.some(staleExtras);
+   restore.textContent=changed?tr('Önceki siparişi doğrula','Verify previous order'):tr('Önceki sepeti geri yükle','Restore previous cart');
+   tip.textContent=busy?tip.textContent:changed?tr('Ekstralar değişti. Önceki siparişin durumunu kontrol edin.','Options changed. Verify your previous order.'):mismatch?tr('Önceki siparişin sonucu belirsiz. Yeni sipariş göndermeden önce önceki sepeti geri yükleyip doğrulayın.','Previous order is unconfirmed. Restore and verify the previous cart before sending a new order.'):pending?tr('Önceki gönderim doğrulanamadı. Aynı sipariş numarasıyla tekrar deneyin; çift sipariş oluşmaz.','Previous submission is unconfirmed. Retrying uses the same order ID.'):B.ready&&B.promoReady&&B.settings.orders_enabled?tr('Siparişiniz doğrudan yönetim paneline gider.','Your order is sent directly to the bar.'):B.ready&&B.promoReady&&!B.settings.orders_enabled?tr('Canlı sipariş şu anda kapalı.','Live orders are currently unavailable.'):tr('Güncel fiyatlar henüz doğrulanmadı. Bağlantıyı kontrol edip yeniden deneyin.','Current prices are not verified. Check your connection and retry.');
    if(!navigator.onLine&&!busy){
     tip.textContent=pending?tr('Son gönderim henüz doğrulanmadı. Bağlantı gelince tekrar doğrulayın.','Verify your last order once you reconnect.'):tr('Çevrimdışısınız. Sepetiniz korunuyor. Bağlanınca siparişi kendiniz gönderin.','You are offline. Your cart is saved. Send your order after reconnecting.');
     el.textContent=tr('Bağlantı bekleniyor…','Waiting for connection…')
@@ -45,7 +47,24 @@
  }
  function setBusy(v){busy=v;dialog.setAttribute('aria-busy',String(v));restore.disabled=v;for(const x of dialog.querySelectorAll('header,.cart-scroll,#temizle-onay,#cart-alert'))x.inert=v;sync();if(v)el.focus({preventScroll:true})}
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});dialog.addEventListener('click',e=>{if(busy&&e.target!==el){e.preventDefault();e.stopImmediatePropagation()}},true);
- restore.onclick=()=>{const p=pendingFor(token());if(!p||busy||!confirm(tr('Mevcut sepet yerine önceki doğrulanmamış sepet geri yüklensin mi?','Replace the current cart with the previous unconfirmed cart?')))return;cartAlertClear();sepet=p.old.p_items.map(({id,...s})=>s);servisNot=p.old.p_note;odemeTip=p.old.p_payment;sakla('bar-snot',servisNot);sakla('bar-odeme',odemeTip);sepetYaz();sync()};
+ restore.onclick=async()=>{const p=pendingFor(token());if(!p||busy)return;const lines=p.old.p_items.map(({id,...s})=>s);
+ if(lines.some(staleExtras)){
+  if(!navigator.onLine||!B.ready){tip.textContent=tr('Bağlanıp menüyü yenileyin.','Reconnect and refresh the menu.');return}
+  if(!confirm(tr('Önceki sipariş aynı sipariş numarasıyla doğrulansın mı?','Verify the previous submission with its original order ID?')))return;
+  if(!Number.isInteger(p.expected)){tip.textContent=tr('Önceki siparişi personelle doğrulayın.','Please check the previous order with staff.');return}
+  setBusy(true);
+  try{
+   const r=await B.rpc('bb_submit_order',{...p.old,p_expected_total:p.expected,p_request_id:p.id});
+   if(!/^[0-9a-f-]{36}$/i.test(r?.tracking_token||''))throw Error('UNKNOWN');
+   setPending(null);
+   try{sessionStorage.setItem('bb-last',r.tracking_token);sessionStorage.setItem('bb-last-table',String(p.old.p_table))}catch{}
+   if(JSON.stringify(lines.map(cleanCartLine))===JSON.stringify(sepet)&&servisNot.trim()===p.old.p_note&&odemeTip===p.old.p_payment){sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');sepetYaz()}
+   location.href='takip.html#'+r.tracking_token;
+  }catch(err){if(definite.has(err.message))setPending(null);setBusy(false);tip.textContent=msg(err)}
+  return;
+ }
+ if(!confirm(tr('Mevcut sepet yerine önceki doğrulanmamış sepet geri yüklensin mi?','Replace the current cart with the previous unconfirmed cart?')))return;
+ cartAlertClear();sepet=lines;servisNot=p.old.p_note;odemeTip=p.old.p_payment;sakla('bar-snot',servisNot);sakla('bar-odeme',odemeTip);sepetYaz();sync()};
  if(B.token){masa=B.token.n;try{localStorage.setItem('bar-masa',masa)}catch{}document.querySelectorAll('[data-masa]').forEach(e=>{e.value=masa;e.readOnly=true});sepetYaz()}
  dialog.addEventListener('input',()=>{if(!busy)queueMicrotask(sync)});dialog.addEventListener('click',e=>{if(!busy&&e.target!==el)queueMicrotask(sync)});dialog.addEventListener('toggle',()=>{sync();if(dialog.open)refreshPricing()});document.querySelector('#sepetac').addEventListener('click',sync);document.querySelectorAll('[data-dil]').forEach(e=>e.addEventListener('click',()=>setTimeout(sync,0)));sync();
  const status=document.querySelector('#menu-connection');
@@ -87,10 +106,12 @@
   if(!busy)sync();return ok&&B.ready
  }
  refreshPricing(10000);setInterval(()=>{if(!document.hidden&&!busy)refreshPricing()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)refreshPricing()});window.addEventListener('online',()=>{if(!busy)refreshPricing()});window.addEventListener('offline',()=>{B.promoReady=false;networkState(false);if(!busy)sync()});
- const msg=e=>({INVALID_TABLE:tr('Masa bağlantısı geçersiz. Yeni bağlantı isteyin.','Invalid table link. Ask for a new link.'),ORDERS_DISABLED:tr('Canlı siparişler kapalı.','Live orders are disabled.'),CLOSED:tr('Sipariş saati dışında.','Ordering hours have ended.'),UNAVAILABLE:tr('Bir ürün stokta yok. Menüyü yenileyin.','An item is unavailable. Refresh the menu.'),PRICE_CHANGED:tr('Fiyat veya indirim değişti. Menüyü yenileyin.','Price or discount changed. Refresh the menu.'),RATE_LIMIT:tr('Çok sayıda sipariş verildi. Biraz bekleyin.','Too many orders. Please wait.'),INVALID_ORDER:tr('Sipariş bilgileri geçersiz. Sepeti kontrol edin.','Check your order details.')})[e.message]||tr('Sipariş doğrulanamadı. Sepetiniz duruyor; yeniden deneyin.','Order not confirmed. Your cart is saved; try again.');
- const definite=new Set(['INVALID_TABLE','ORDERS_DISABLED','CLOSED','UNAVAILABLE','PRICE_CHANGED','RATE_LIMIT','INVALID_ORDER']);
+ const msg=e=>({OPTIONS_CHANGED:tr('Ekstra seçenekler değişti. Menüyü yenileyin.','Extras changed. Refresh the menu.'),INVALID_TABLE:tr('Masa bağlantısı geçersiz. Yeni bağlantı isteyin.','Invalid table link. Ask for a new link.'),ORDERS_DISABLED:tr('Canlı siparişler kapalı.','Live orders are disabled.'),CLOSED:tr('Sipariş saati dışında.','Ordering hours have ended.'),UNAVAILABLE:tr('Bir ürün stokta yok. Menüyü yenileyin.','An item is unavailable. Refresh the menu.'),PRICE_CHANGED:tr('Fiyat veya indirim değişti. Menüyü yenileyin.','Price or discount changed. Refresh the menu.'),RATE_LIMIT:tr('Çok sayıda sipariş verildi. Biraz bekleyin.','Too many orders. Please wait.'),INVALID_ORDER:tr('Sipariş bilgileri geçersiz. Sepeti kontrol edin.','Check your order details.')})[e.message]||tr('Sipariş doğrulanamadı. Sepetiniz duruyor; yeniden deneyin.','Order not confirmed. Your cart is saved; try again.');
+ const definite=new Set(['OPTIONS_CHANGED','INVALID_TABLE','ORDERS_DISABLED','CLOSED','UNAVAILABLE','PRICE_CHANGED','RATE_LIMIT','INVALID_ORDER']);
  el.addEventListener('click',async e=>{
-  const t=token();if(!t)return;e.preventDefault();e.stopImmediatePropagation();if(busy||!sepet.length)return;if(!navigator.onLine){networkState(false);sync();return}
+  const t=token();
+  if(sepet.some(s=>s.reviewExtras)&&!pendingFor(t)){e.preventDefault();e.stopImmediatePropagation();tip.textContent=reviewText();return}
+  if(!t)return;e.preventDefault();e.stopImmediatePropagation();if(busy||!sepet.length)return;if(!navigator.onLine){networkState(false);sync();return}
   const pending=pendingFor(t),fingerprint=JSON.stringify(bodyFor(t));
   if(pending&&pending.fingerprint!==fingerprint){sync();return}
   if(sepet.length>25||sepet.reduce((n,s)=>n+s.n,0)>99){tip.textContent=tr('Tek siparişte en fazla 25 farklı satır ve toplam 99 ürün gönderilebilir.','An order can contain at most 25 lines and 99 items.');return}
@@ -100,6 +121,7 @@
    const ok=await refreshPricing();
    if(!ok){setBusy(false);tip.textContent=tr('Kampanya ve fiyat bilgisi doğrulanamadı. Tekrar deneyin.','Offer prices could not be verified. Try again.');return}
    if(!pending&&(!B.settings.orders_enabled||sepet.some(s=>!B.available(s.a!==undefined?'a'+s.a:'i'+s.i)))){setBusy(false);tip.textContent=msg(Error(B.settings.orders_enabled?'UNAVAILABLE':'ORDERS_DISABLED'));return}
+   if(!pending&&sepet.some(s=>s.ekler?.length&&optionVersion(s)!==(B.products[optionId(s)]?.extras_version||null))){setBusy(false);tip.textContent=msg(Error('OPTIONS_CHANGED'));return}
    const after=sepet.reduce((v,s)=>v+sTut(s)*s.n-indirim(s),0);
    if(!pending&&before!==after){setBusy(false);tip.textContent=tr('Fiyat veya indirim değişti; güncel toplamı kontrol edip tekrar gönderin.','Price or discount changed; review the new total and send again.');return}
    if(fingerprint!==JSON.stringify(bodyFor(t))){setBusy(false);tip.textContent=tr('Sepet değişti. Tekrar kontrol edin.','Cart changed. Please review again.');return}

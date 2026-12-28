@@ -29,12 +29,24 @@ function promoRender(){
 
 /* İçecek paneli, menü ve sepet */
 const oku=(k,b)=>{try{return JSON.parse(localStorage.getItem(k))??b}catch{return b}},sakla=(k,d)=>{try{localStorage.setItem(k,JSON.stringify(d))}catch{}};
-let sepet=oku('bar-sepet2',[]).filter(s=>s.a!==undefined?S.atistirma?.[s.a]&&!BB.products['a'+s.a]?.archived:U[s.i]&&!BB.products['i'+s.i]?.archived).map(s=>s.a!==undefined?s:({...s,ekler:(s.ekler||[]).filter(j=>U[s.i].ekler[j])})),sec=Object.assign({boy:1,sut:0,buz:1,tat:2,tarif:0,ek:{},cik:{}},oku('bar-secim2',{})),adet=1,suan=U[0];
+const optionId=s=>s.a!==undefined?'a'+s.a:'i'+s.i;
+const optionVersion=s=>BB.extraVersions?.[optionId(s)]||null;
+const optionRows=s=>s.a!==undefined?(S.atistirma[s.a][7]||[]):U[s.i].ekler;
+const staleExtras=s=>s.ekler?.length&&((s.extras_version||null)!==optionVersion(s)||s.ekler.some(j=>!optionRows(s)[j]));
+const reviewText=()=>LANG==='en'?'Options changed. Check your extras in Edit.':'Seçenekler değişti. Düzenle bölümünden ekstraları kontrol edin.';
+function cleanCartLine(s){
+ if(staleExtras(s)){s.ekler=[];delete s.extras_version;s.reviewExtras=true}
+ if(s.a===undefined)s.ekler??=[];
+ return s;
+}
+let sepet=oku('bar-sepet2',[]).filter(s=>s.a!==undefined?S.atistirma?.[s.a]&&!BB.products['a'+s.a]?.archived:U[s.i]&&!BB.products['i'+s.i]?.archived).map(cleanCartLine),sec=Object.assign({boy:1,sut:0,buz:1,tat:2,tarif:0,ek:{},cik:{}},oku('bar-secim2',{})),adet=1,suan=U[0];
 let odemeTip=oku('bar-odeme',''),servisNot=oku('bar-snot',''),favlar=oku('bar-fav',[]);
 window.bsN = window.bsN || 0;
 const favToggle=i=>{const idx=favlar.indexOf(i);if(idx>=0)favlar.splice(idx,1);else favlar.push(i);sakla('bar-fav',favlar);$$(`[data-fav="${i}"]`).forEach(b=>{b.setAttribute('aria-pressed',favlar.includes(i));b.setAttribute('aria-label',T(favlar.includes(i)?'Favorilerden çıkar':'Favorilere ekle')+' · '+U[i].ad)});suz(filtre);};
 const kok=u=>!!u.icinde;
 const sutYok=u=>!!u.sutsuz;
+sec.extraVersions??={};
+for(const key of Object.keys(sec.ek))if((sec.extraVersions[key]||null)!==(BB.extraVersions?.['i'+key]||null))delete sec.ek[key];
 const secimler=oku('bar-urun-secim1',{});
 const secVarsayilan=u=>({boy:1,sut:sutYok(u)?S.sutler.length-1:0,buz:sutYok(u)?2:1,tat:2,tarif:0});
 const notDuzelt=s=>{
@@ -49,7 +61,7 @@ sepet=sepet.map(s=>{
  const n=notDuzelt(v);if(n.length)v.not=n;else delete v.not;
  return v;
 });
-const sAd=s=>s.a!==undefined?S.atistirma[s.a][0]:U[s.i].ad,sTut=s=>s.a!==undefined?S.atistirma[s.a][2]:tutar(U[s.i],s),es=k=>U[LI().find(i=>S.atistirma[k].includes(U[i].ad))]||U[LI()[0]];
+const sAd=s=>s.a!==undefined?S.atistirma[s.a][0]:U[s.i].ad,sTut=s=>s.a!==undefined?S.atistirma[s.a][2]+(s.ekler||[]).reduce((sum,k)=>sum+optionRows(s)[k][1],0):tutar(U[s.i],s),es=k=>U[LI().find(i=>S.atistirma[k].includes(U[i].ad))]||U[LI()[0]];
 const tutar=(u,s)=>(kok(u)&&s.tarif?S.alkolsuzKokteyl:u.fiyat)+(kok(u)?0:S.boylar[s.boy][1]+(sutYok(u)?0:S.sutler[s.sut][1]))+s.ekler.reduce((t,j)=>t+u.ekler[j][1],0);
 const mal=(m,tarif)=>tarif&&m.length>1?m[1]:m[0];
 const simdi=()=>{const i=U.indexOf(suan),e=(sec.ek[i]||[]).filter(j=>suan.ekler[j]);return kok(suan)?{i,buz:sec.buz,tarif:sec.tarif,cik:(sec.cik[i]||[]).filter(j=>mal(suan.icinde[j],sec.tarif)),ekler:e.filter(j=>!(sec.tarif&&suan.ekler[j][2]))}:{i,boy:sec.boy,sut:sutYok(suan)?S.sutler.length-1:sec.sut,buz:sec.buz,tat:sec.tat,ekler:e}};
@@ -57,7 +69,7 @@ const grup=(ad,k,l)=>`<fieldset><legend>${ad}</legend><div class="sc">${l.map((x
 function panelYaz(u){suan=u;const i=U.indexOf(u);Object.assign(sec,secVarsayilan(u),secimler[i]||{});const e=sec.ek[i]||[],c=sec.cik[i]||[],K=kok(u),dz=l=>l.map(x=>[x]);
  $('#panel').innerHTML=`<h2>${T('Kendine uydur')}</h2>${K?grup(T('Tarif'),'tarif',[[T('Alkollü')],[T('Alkolsüz')]]):grup(T('Boy'),'boy',S.boylar)+(sutYok(u)?'':grup(T('Süt'),'sut',S.sutler))}${u.buzsuz?'':grup(T('Buz'),'buz',dz(S.buzlar))}${K?`<fieldset class="icn" ${u.icinde.length?"":"hidden"}><legend>${T('İçindekiler')} <em>${T('istemediğinize dokunun')}</em></legend><div class="sc">${u.icinde.map((m,j)=>mal(m,sec.tarif)?`<label><input type="checkbox" id="ic${j}" value="${j}" ${c.includes(j)?'':'checked'}><span>${kac(mal(m,sec.tarif))}</span></label>`:'').join('')}</div></fieldset>`:grup(T('Tatlılık'),'tat',dz(S.tatlar))}<fieldset class="ek" ${!u.ekler.length||K&&sec.tarif&&u.ekler.every(x=>x[2])?'hidden':''}><legend>${T('Ekle')}</legend>${u.ekler.map((x,j)=>K&&sec.tarif&&x[2]?'':`<label><input type="checkbox" id="ek${j}" value="${j}" ${e.includes(j)?'checked':''}><span>${kac(x[0])}<em>${x[1]?'+'+lira(x[1]):T('ücretsiz')}</em></span></label>`).join('')}</fieldset><div class="al"><div class="ad"><button type="button" data-a="-1" aria-label="${T('Azalt')}">−</button><output id="adet">${adet}</output><button type="button" data-a="1" aria-label="${T('Artır')}">+</button></div><button class="dg" id="ekle"></button></div>`;tutarYaz()}
 const tutarYaz=()=>{$('#adet').textContent=adet;const v={...simdi(),n:adet};$('#ekle').textContent=T('Ekle')+' · '+lira(tutar(suan,v)*adet-indirim(v))};
-$('#panel').onchange=e=>{const t=e.target;const i=U.indexOf(suan);if(t.type==='radio'){sec[t.name]=+t.value;secimler[i]={...(secimler[i]||{}),[t.name]:+t.value};sakla('bar-urun-secim1',secimler)}else if(t.closest('.icn')){const j=+t.value,c=(sec.cik[i]||[]).filter(x=>x!==j);if(!t.checked)c.push(j);sec.cik[i]=c.sort()}else{const j=+t.value,e=(sec.ek[i]||[]).filter(x=>x!==j);if(t.checked)e.push(j);sec.ek[i]=e.sort()}sakla('bar-secim2',sec);if(t.name==='tarif'){const id=t.id;panelYaz(suan);$('#'+id).focus({preventScroll:true})}else tutarYaz()};
+$('#panel').onchange=e=>{const t=e.target;const i=U.indexOf(suan);if(t.type==='radio'){sec[t.name]=+t.value;secimler[i]={...(secimler[i]||{}),[t.name]:+t.value};sakla('bar-urun-secim1',secimler)}else if(t.closest('.icn')){const j=+t.value,c=(sec.cik[i]||[]).filter(x=>x!==j);if(!t.checked)c.push(j);sec.cik[i]=c.sort()}else{const j=+t.value,e=(sec.ek[i]||[]).filter(x=>x!==j);if(t.checked)e.push(j);sec.ek[i]=e.sort((a,b)=>a-b);sec.extraVersions[i]=BB.extraVersions?.['i'+i]||null}sakla('bar-secim2',sec);if(t.name==='tarif'){const id=t.id;panelYaz(suan);$('#'+id).focus({preventScroll:true})}else tutarYaz()};
 $('#panel').onclick=e=>{const a=e.target.dataset.a;if(a){adet=Math.min(20,Math.max(1,adet+ +a));tutarYaz()}};
 $('#panel').onsubmit=e=>{e.preventDefault();koy(simdi(),adet);adet=1;tutarYaz()};
 let bildirimZaman=0,cartAlertTimer=0,cartUndo=null;
@@ -71,12 +83,12 @@ $('#cart-undo').onclick=()=>{if(!cartUndo)return;const x=cartUndo;cartAlertClear
 $('#cart-dismiss').onclick=cartAlertClear;
 const cartSnapshot=()=>({items:JSON.parse(JSON.stringify(sepet)),note:servisNot,payment:odemeTip});
 
-function koy(s,n){if(window.BB&&!BB.available(s.a!==undefined?"a"+s.a:"i"+s.i)){bildirim(LANG==="en"?"This item is unavailable.":"Bu ürün şu an stokta yok.");return}cartAlertClear();const k=JSON.stringify(s),v=sepet.find(x=>JSON.stringify({...x,n:undefined})===k);v?v.n=Math.min(99,v.n+n):sepet.push({...s,n:Math.min(99,n)});sepetYaz();bildirim(T('{} sepete eklendi.').replace('{}',(n>1?n+' × ':'')+sAd(s)));const b=$('#sepetac');if(!sakin)b.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],350)}
+function koy(s,n){if(s.ekler?.length&&optionVersion(s))s.extras_version=optionVersion(s);if(window.BB&&!BB.available(s.a!==undefined?"a"+s.a:"i"+s.i)){bildirim(LANG==="en"?"This item is unavailable.":"Bu ürün şu an stokta yok.");return}cartAlertClear();const k=JSON.stringify(s),v=sepet.find(x=>JSON.stringify({...x,n:undefined})===k);v?v.n=Math.min(99,v.n+n):sepet.push({...s,n:Math.min(99,n)});sepetYaz();bildirim(T('{} sepete eklendi.').replace('{}',(n>1?n+' × ':'')+sAd(s)));const b=$('#sepetac');if(!sakin)b.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],350)}
 const notL=(s,K)=>s.a!==undefined?K.notlar.atistirma:K.notlar.icecek;
 const anlat=(s,K=S,z=T,nt=1)=>{
  const u=s.a===undefined&&K.urunler[s.i],ids=nt?(s.not||[]):[],n=ids.map(j=>notL(s,K)[j]);
  const buz=u&&!u.buzsuz&&!ids.includes(0)?[K.buzlar[s.buz]+z(' buz')]:[];
- const p=s.a!==undefined?[z('Atıştırmalık')]:kok(u)
+ const p=s.a!==undefined?[z('Atıştırmalık'),...(s.ekler||[]).map(j=>K.atistirma[s.a][7][j][0])]:kok(u)
  ?[z(s.tarif?'Alkolsüz':'Alkollü'),...buz,...s.cik.map(j=>z('{} olmasın').replace('{}',mal(u.icinde[j],s.tarif))),...s.ekler.map(j=>u.ekler[j][0])]
  :[K.boylar[s.boy][0],K.sutler[sutYok(u)?K.sutler.length-1:s.sut][0],...buz,...(ids.includes(2)?[]:[K.tatlar[s.tat]+(s.tat?z(' tatlı'):'')]),...s.ekler.map(j=>u.ekler[j][0])];
  return p.concat(n).join(', ');
@@ -86,15 +98,19 @@ function waGuncelle(){
  const top=sepet.reduce((t,s)=>t+sTut(s)*s.n,0);
  const I=sepet.reduce((t,s)=>t+indirim(s),0);
  const tl=n=>n.toLocaleString('tr-TR')+' ₺';const ekMesaj=[];if(odemeTip)ekMesaj.push('Hesap: '+odemeTip);if(servisNot.trim())ekMesaj.push('Not: '+servisNot.trim());
- $('#onay').href=masaGecerli()?wa('Merhaba, '+(masa?`masa ${masa} için `:'')+'sipariş vermek istiyoruz:\n'+sepet.map(s=>`${s.n} x ${s.a!==undefined?SO.atistirma[s.a][0]+((s.not||[]).length?` (${s.not.map(j=>SO.notlar.atistirma[j]).join(', ')})`:''):`${SO.urunler[s.i].ad} (${anlat(s,SO,x=>x)})`}${s.kimin?` [${s.kimin}]`:''}`).join('\n')+(I?'\nİndirim: '+tl(I):'')+(ekMesaj.length?'\n'+ekMesaj.join('\n'):'')+'\nToplam: '+tl(top-I)):'#';
+ $('#onay').href=masaGecerli()?wa('Merhaba, '+(masa?`masa ${masa} için `:'')+'sipariş vermek istiyoruz:\n'+sepet.map(s=>`${s.n} x ${s.a!==undefined?SO.atistirma[s.a][0]+(s.ekler?.length||s.not?.length?' ('+anlat(s,SO,x=>x)+')':''):`${SO.urunler[s.i].ad} (${anlat(s,SO,x=>x)})`}${s.kimin?` [${s.kimin}]`:''}`).join('\n')+(I?'\nİndirim: '+tl(I):'')+(ekMesaj.length?'\n'+ekMesaj.join('\n'):'')+'\nToplam: '+tl(top-I)):'#';
 }
 const cartSelect=(j,key,label,options,value,isPrice=false)=>`<label class="cart-field"><span>${T(label)}</span><select data-j="${j}" data-choice="${key}">${options.map((v,k)=>`<option value="${k}" ${value===k?'selected':''}>${kac(Array.isArray(v)?v[0]:v)}${isPrice&&v[1]?' (+'+lira(v[1])+')':''}</option>`).join('')}</select></label>`;
+function cartExtras(s,j){
+ const options=optionRows(s),K=s.a===undefined&&kok(U[s.i]);
+ return ` <div class="cart-extras" ${options.length?"":"hidden"}><b>${T('Ekle')}</b>${options.map((x,k)=>K&&s.tarif&&x[2]?'':`<label><input type="checkbox" data-j="${j}" data-extra="${k}" ${(s.ekler||[]).includes(k)?'checked':''}>${kac(x[0])} <small>${x[1]?'+'+lira(x[1]):T('ücretsiz')}</small></label>`).join('')}</div>`
+}
 function cartEdit(s,j){
- if(s.a!==undefined)return '';
+ if(s.a!==undefined)return cartExtras(s,j);
  const u=U[s.i],K=kok(u);
  return `<div class="cart-fields">${K?cartSelect(j,'tarif','Tarif',[T('Alkollü'),T('Alkolsüz')],s.tarif):cartSelect(j,'boy','Boy',S.boylar,s.boy,true)+(sutYok(u)?'':cartSelect(j,'sut','Süt',S.sutler,s.sut,true))}${u.buzsuz?'':cartSelect(j,'buz','Buz',S.buzlar,s.buz)}${K?'':cartSelect(j,'tat','Tatlılık',S.tatlar,s.tat)}</div>
  ${K?`<div class="cart-extras" ${u.icinde.length?"":"hidden"}><b>${T('İçindekiler')}</b>${u.icinde.map((m,k)=>mal(m,s.tarif)?`<label><input type="checkbox" data-j="${j}" data-ingredient="${k}" ${(s.cik||[]).includes(k)?'':'checked'}>${kac(mal(m,s.tarif))}</label>`:'').join('')}</div>`:''}
- <div class="cart-extras" ${u.ekler.length?"":"hidden"}><b>${T('Ekle')}</b>${u.ekler.map((x,k)=>K&&s.tarif&&x[2]?'':`<label><input type="checkbox" data-j="${j}" data-extra="${k}" ${s.ekler.includes(k)?'checked':''}>${kac(x[0])} <small>+${lira(x[1])}</small></label>`).join('')}</div>`
+${cartExtras(s,j)}`
 }
 function legacyCartPair(){
  let best=null;
@@ -128,7 +144,7 @@ $('#cart-recommend').onclick=e=>{const b=e.target.closest('[data-rec]');if(!b)re
 function sepetYaz(){sakla('bar-sepet2',sepet);const totalCount=sepet.reduce((t,s)=>t+s.n,0);$('#say').textContent=totalCount;$('#cart-count').textContent=totalCount;
  $('#cart-meta').textContent=(masaGecerli()?T('Masa {}').replace('{}',masa):T('Masa seçilmedi'))+' · '+T('{} ürün').replace('{}',totalCount);
  const active=document.activeElement,dataset=active?.dataset||{},focusKey=['choice','extra','ingredient','n','t'].find(x=>dataset[x]!==undefined),opened=new Set($$('.cart-line details[open]').map(x=>+x.dataset.line));
- $('.sepet ul').innerHTML=sepet.map((s,j)=>`<li class="cart-line"><i style="--b1:${s.a!==undefined?RK[s.a%5]:U[s.i].renk[0]}">${s.a!==undefined?`<img class="fo" src="${S.atistirma[s.a][5]}" alt="">`:`<img src="${U[s.i].kucuk||U[s.i].resim}" alt="">`}</i><div class="cart-item-name"><b>${kac(sAd(s))}</b><p>${kac(anlat(s,S,T))}</p>${promoLine(s)}<button type="button" class="cart-remove" data-j="${j}" data-remove="1">${T('Kaldır')}</button></div><div class="cart-line-end"><b>${lira(sTut(s)*s.n-indirim(s))}</b><div class="ad"><button data-j="${j}" data-n="-1" aria-label="${kac(T('Azalt')+' '+sAd(s))}">−</button><output>${s.n}</output><button data-j="${j}" data-n="1" aria-label="${kac(T('Artır')+' '+sAd(s))}" ${s.n>=99?'disabled':''}>+</button></div></div><details class="cart-edit" data-line="${j}" ${opened.has(j)||dataset.j==j&&['choice','extra','ingredient','t'].includes(focusKey)?'open':''}><summary>${T('Düzenle')}</summary><div class="cart-edit-body">${cartEdit(s,j)}<div class="nt" role="group" aria-label="${T('Hızlı not')}">${notL(s,S).map((x,k)=>s.a===undefined&&k===0&&U[s.i].buzsuz?'':`<button type="button" data-j="${j}" data-t="${k}" aria-pressed="${(s.not||[]).includes(k)}">${kac(x)}</button>`).join('')}</div><input type="text" class="kimin-in" data-j="${j}" maxlength="20" aria-label="${T('Kimin için? (ör. Ali)')}" placeholder="${T('Kimin için? (ör. Ali)')}" value="${kac(s.kimin||'')}"></div></details></li>`).join('');
+ $('.sepet ul').innerHTML=sepet.map((s,j)=>`<li class="cart-line"><i style="--b1:${s.a!==undefined?RK[s.a%5]:U[s.i].renk[0]}">${s.a!==undefined?`<img class="fo" src="${S.atistirma[s.a][5]}" alt="">`:`<img src="${U[s.i].kucuk||U[s.i].resim}" alt="">`}</i><div class="cart-item-name"><b>${kac(sAd(s))}</b><p>${kac(anlat(s,S,T))}</p>${s.reviewExtras?`<p role="alert">${reviewText()}</p><button type="button" class="cart-remove" data-review="1" data-j="${j}">${LANG==='en'?'Continue without extras':'Ekstrasız devam et'}</button>`:''}${promoLine(s)}<button type="button" class="cart-remove" data-j="${j}" data-remove="1">${T('Kaldır')}</button></div><div class="cart-line-end"><b>${lira(sTut(s)*s.n-indirim(s))}</b><div class="ad"><button data-j="${j}" data-n="-1" aria-label="${kac(T('Azalt')+' '+sAd(s))}">−</button><output>${s.n}</output><button data-j="${j}" data-n="1" aria-label="${kac(T('Artır')+' '+sAd(s))}" ${s.n>=99?'disabled':''}>+</button></div></div><details class="cart-edit" data-line="${j}" ${opened.has(j)||dataset.j==j&&['choice','extra','ingredient','t'].includes(focusKey)?'open':''}><summary>${T('Düzenle')}</summary><div class="cart-edit-body">${cartEdit(s,j)}<div class="nt" role="group" aria-label="${T('Hızlı not')}">${notL(s,S).map((x,k)=>s.a===undefined&&k===0&&U[s.i].buzsuz?'':`<button type="button" data-j="${j}" data-t="${k}" aria-pressed="${(s.not||[]).includes(k)}">${kac(x)}</button>`).join('')}</div><input type="text" class="kimin-in" data-j="${j}" maxlength="20" aria-label="${T('Kimin için? (ör. Ali)')}" placeholder="${T('Kimin için? (ör. Ali)')}" value="${kac(s.kimin||'')}"></div></details></li>`).join('');
  const b=!sepet.length;$('.bosl').hidden=!b;$('.sepet ul').hidden=b;$('.sepet footer').style.display=b?'none':'';$('#cart-options').hidden=b;$('#sepet-temizle').hidden=b;if(b)$('#temizle-onay').hidden=true;$('.vg').textContent=S.vergi;cartOneri();sepetToplamYaz();
  if(focusKey&&dataset.j!==undefined&&sepet[+dataset.j]){const dst=$(`.sepet ul [data-j="${dataset.j}"][data-${focusKey}="${dataset[focusKey]}"]`);if(dst)dst.focus({preventScroll:true})}
  const sn=$('#servis-not');if(sn&&sn.value!==servisNot)sn.value=servisNot;
@@ -137,10 +153,12 @@ function sepetYaz(){sakla('bar-sepet2',sepet);const totalCount=sepet.reduce((t,s
 function sepetUyari(){const d=DR(),uy=[];if(!navigator.onLine)uy.push(T('Sayfa çevrimdışı. Sipariş için internet bağlantısı gerekir.'));if(!d.acik)uy.push(T('Şu an kapalıyız. Mesajınızı açılınca görürüz.'));else{if(d.mutfak<=0&&sepet.some(s=>s.a!==undefined))uy.push(T('Mutfak kapandı. Atıştırmalıklar için barmene sorun.'));if(d.bar<=0&&sepet.some(s=>s.a===undefined))uy.push(T('Barın son sipariş saati geçti.'))}const el=$('#not'),y=uy.join(' ');if(el.textContent!==y)el.textContent=y}
 function sepetToplamYaz(){const top=sepet.reduce((t,s)=>t+sTut(s)*s.n,0),I=sepet.reduce((t,s)=>t+indirim(s),0),ib=$('.ind');ib.hidden=!I;ib.children[0].textContent=promoLabel();ib.children[1].textContent='−'+lira(I);const totalEl=$('#top'),value=lira(top-I);if(totalEl.textContent!==value){totalEl.textContent=value;if(!sakin&&$('.sepet').open)totalEl.animate([{transform:'scale(1)',opacity:.55},{transform:'scale(1.07)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:240,easing:'ease-out'})}sepetUyari();waGuncelle()}
 function cartRemove(j){const s=sepet[j];if(!s)return;const before=cartSnapshot(),name=sAd(s);cartAlertClear();sepet.splice(j,1);sepetYaz();bildirim(T('{} sepetten kaldırıldı.').replace('{}',name),before);$('#cart-undo').focus({preventScroll:true})}
-$('.sepet ul').onclick=e=>{const d=e.target.dataset,s=sepet[+d.j];if(!s)return;if(d.remove){cartRemove(+d.j);return}if(d.t!==undefined){cartAlertClear();const k=+d.t,l=(s.not||[]).filter(x=>x!==k);if(l.length===(s.not||[]).length){if(s.a!==undefined&&k<2){const j=l.indexOf(1-k);if(j>=0)l.splice(j,1)}l.push(k)}l.sort();if(l.length)s.not=l;else delete s.not;sepetYaz();return}if(!d.n)return;if(s.n===1&&+d.n===-1){cartRemove(+d.j);return}cartAlertClear();s.n=Math.max(1,Math.min(99,s.n+ +d.n));sepetYaz()};
-$('.sepet ul').addEventListener('change',e=>{const d=e.target.dataset,s=sepet[+d.j];if(!s||s.a!==undefined)return;cartAlertClear();const u=U[s.i];if(d.choice){const k=d.choice,v=+e.target.value;if(!['boy','sut','buz','tat','tarif'].includes(k))return;s[k]=v;if(k==='tarif'){s.ekler=s.ekler.filter(i=>!(v&&u.ekler[i][2]));s.cik=(s.cik||[]).filter(i=>mal(u.icinde[i],v))}}
- else if(d.extra!==undefined){const k=+d.extra;s.ekler=s.ekler.filter(x=>x!==k);if(e.target.checked)s.ekler.push(k);s.ekler.sort((a,b)=>a-b)}
- else if(d.ingredient!==undefined){const k=+d.ingredient;s.cik=(s.cik||[]).filter(x=>x!==k);if(!e.target.checked)s.cik.push(k);s.cik.sort((a,b)=>a-b)}else return;sepetYaz()});
+$('.sepet ul').onclick=e=>{const d=e.target.dataset,s=sepet[+d.j];if(!s)return;if(d.review){delete s.reviewExtras;sepetYaz();return}if(d.remove){cartRemove(+d.j);return}if(d.t!==undefined){cartAlertClear();const k=+d.t,l=(s.not||[]).filter(x=>x!==k);if(l.length===(s.not||[]).length){if(s.a!==undefined&&k<2){const j=l.indexOf(1-k);if(j>=0)l.splice(j,1)}l.push(k)}l.sort();if(l.length)s.not=l;else delete s.not;sepetYaz();return}if(!d.n)return;if(s.n===1&&+d.n===-1){cartRemove(+d.j);return}cartAlertClear();s.n=Math.max(1,Math.min(99,s.n+ +d.n));sepetYaz()};
+$('.sepet ul').addEventListener('change',e=>{const d=e.target.dataset,s=sepet[+d.j];if(!s||s.a!==undefined&&d.extra===undefined)return;cartAlertClear();const u=U[s.i];if(d.choice){const k=d.choice,v=+e.target.value;if(!['boy','sut','buz','tat','tarif'].includes(k))return;s[k]=v;if(k==='tarif'){s.ekler=s.ekler.filter(i=>!(v&&u.ekler[i][2]));s.cik=(s.cik||[]).filter(i=>mal(u.icinde[i],v))}}
+ else if(d.extra!==undefined){const k=+d.extra;delete s.reviewExtras;s.ekler=(s.ekler||[]).filter(x=>x!==k);if(e.target.checked)s.ekler.push(k);s.ekler.sort((a,b)=>a-b)}
+ else if(d.ingredient!==undefined){const k=+d.ingredient;s.cik=(s.cik||[]).filter(x=>x!==k);if(!e.target.checked)s.cik.push(k);s.cik.sort((a,b)=>a-b)}else return;
+ if(s.ekler?.length&&optionVersion(s))s.extras_version=optionVersion(s);else delete s.extras_version;
+ sepetYaz()});
 $('.sepet ul').addEventListener('input',e=>{if(!e.target.classList.contains('kimin-in'))return;cartAlertClear();const s=sepet[+e.target.dataset.j];const v=e.target.value.trim();if(v)s.kimin=v;else delete s.kimin;sakla('bar-sepet2',sepet);waGuncelle()});
 const snEl=$('#servis-not');if(snEl)snEl.oninput=()=>{cartAlertClear();servisNot=snEl.value;sakla('bar-snot',servisNot);waGuncelle()};
 $$('[data-odeme]').forEach(b=>b.onclick=()=>{cartAlertClear();odemeTip=odemeTip===b.dataset.odeme?'':b.dataset.odeme;sakla('bar-odeme',odemeTip);sepetYaz()});
