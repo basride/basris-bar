@@ -97,7 +97,7 @@
  }
  function remember(doc){
   record=doc;connected=true;
-  try{localStorage.setItem(cache,JSON.stringify(doc))}catch{}
+  try{window.BB.local.setItem(cache,JSON.stringify(doc))}catch{}
   apply(doc.profile);
  }
  async function load(){
@@ -105,11 +105,12 @@
   let doc;
   try{
    doc=await B.rest('rpc/bb_brand',{method:'POST',body:{},timeout:3500});
-   if(!safe(doc))throw Error('BRAND_INVALID');
+   if(!B.matches(doc)||!safe(doc)||(B.tenant&&!doc.profile))throw Error('BRAND_INVALID');
   }catch{
    if(seq!==serial)return;
    connected=false;
-   try{const saved=JSON.parse(localStorage.getItem(cache));if(safe(saved))record=saved}catch{}
+   if(B.tenant){B.block();return}
+   try{const saved=JSON.parse(window.BB.local.getItem(cache));if(safe(saved))record=saved}catch{}
    if(menu){site.whatsapp='';document.documentElement.classList.add('brand-no-wa')}
    apply(record?.profile);return;
   }
@@ -118,5 +119,13 @@
  window.BBBrand={get name(){return record?.profile?.name||defaults.name},get instagram(){return record?.profile?.instagram||''},
   get live(){return connected},get data(){return connected?record:null},get defaults(){return {...defaults}},themes,logo,ink,load,footer,
   publish(doc){if(!safe(doc)||!doc.profile)throw Error('BRAND_INVALID');serial++;remember(doc)}};
- if(!menu)BBBrand.ready=load();
+ if(!menu)BBBrand.ready=load().then(()=>{if(connected||!B.tenant)document.documentElement.style.visibility='visible'});
+ if(B.tenant){
+  let busy=false;
+  const check=async()=>{
+   if(busy||document.hidden||document.getElementById('bb-blocked'))return;
+   busy=true;try{const doc=await B.rpc('bb_brand',{});if(!doc?.profile||!B.matches(doc))B.block()}catch{}finally{busy=false}
+  };
+  setInterval(check,60000);document.addEventListener('visibilitychange',check);
+ }
 })();
