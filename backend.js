@@ -13,13 +13,17 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
  B.available=id=>B.products[id]?.available!==false;
  const clockKeys=['opening','closing','kitchen_cutoff','bar_cutoff','happy_start','happy_end'];
  B.validSettings=c=>!!c&&clockKeys.every(k=>typeof c[k]==='string'&&/^([01]\d|2[0-3]):[0-5]\d/.test(c[k]))&&Number.isInteger(c.happy_rate)&&c.happy_rate>=0&&c.happy_rate<=100&&Number.isInteger(c.virgin_price)&&typeof c.orders_enabled==='boolean';
- B.validProducts=a=>Array.isArray(a)&&a.length>0&&a.every(x=>/^[ia]\d+$/.test(x.id)&&Number.isInteger(x.price)&&x.price>=0&&typeof x.available==='boolean');
+ B.validProducts=a=>{
+  if(!Array.isArray(a)||!a.length||!a.every(x=>x&&/^[ia]\d+$/.test(x.id)&&Number.isInteger(x.price)&&x.price>0&&typeof x.available==='boolean'))return false;
+  const ids=new Set(a.map(x=>x.id)),s=window.SITE;
+  return ids.size===a.length&&(!s||(s.urunler.every((_,i)=>ids.has('i'+i))&&s.atistirma.every((_,i)=>ids.has('a'+i))));
+ };
  B.catalogReady=x=>B.validSettings(x?.settings)&&B.validProducts(x?.products);
  let promoFlight=null,promoAt=0;
  B.refreshPromo=async({reuseMs=0}={})=>{
   if(promoFlight)return promoFlight;
   if(reuseMs&&Date.now()-promoAt<reuseMs)return B.promoReady;
-  promoFlight=(async()=>{try{const x=await B.rest('rpc/bb_campaigns_public',{method:'POST',body:{},timeout:3500});if(!Array.isArray(x?.campaigns)||!Array.isArray(x?.pairs)||!x.happy||!Number.isFinite(Date.parse(x.server_now)))throw Error('INVALID_PROMO');B.promo=x;B.promoReady=true;B.promoClock=Date.parse(x.server_now)-Date.now();promoAt=Date.now();return true}catch(e){B.promo=null;B.promoReady=false;promoAt=Date.now();return false}finally{promoFlight=null}})();return promoFlight
+  promoFlight=(async()=>{try{const x=await B.rest('rpc/bb_campaigns_public',{method:'POST',body:{},timeout:3500});if(!B.catalogReady(x)||!Array.isArray(x?.campaigns)||!Array.isArray(x?.pairs)||!x.happy||x.happy.start!==x.settings.happy_start||x.happy.end!==x.settings.happy_end||x.happy.rate!==x.settings.happy_rate||x.happy.virgin_price!==x.settings.virgin_price||x.happy.orders_enabled!==x.settings.orders_enabled||!Number.isFinite(Date.parse(x.server_now)))throw Error('INVALID_PROMO');B.promo=x;B.promoReady=true;B.promoClock=Date.parse(x.server_now)-Date.now();promoAt=Date.now();return true}catch(e){B.promo=null;B.promoReady=false;promoAt=Date.now();return false}finally{promoFlight=null}})();return promoFlight
  };
  function applyInitial(products,c){
   if(!B.validProducts(products)||!B.validSettings(c))throw Error('INVALID_CATALOG');
@@ -32,15 +36,18 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
   const p=new URLSearchParams(location.search),n=p.get('masa'),k=p.get('k'),validNumber=x=>/^[1-9][0-9]{0,2}$/.test(x||''),validKey=x=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x||''),valid=validNumber(n)&&validKey(k);
   if(p.has('k')){
    if(valid)B.token={n,k};
+   try{
+    const previous=JSON.parse(sessionStorage.getItem('bb-table')||'null');
+    if(!valid||previous?.k!==k||previous?.n!==n){
+     sessionStorage.removeItem('bb-last');sessionStorage.removeItem('bb-last-table');
+    }
+   }catch{}
    try{if(valid)sessionStorage.setItem('bb-table',JSON.stringify(B.token));else sessionStorage.removeItem('bb-table')}catch{}
    p.delete('k');try{history.replaceState(null,'',location.pathname+(p.size?'?'+p:'')+location.hash)}catch{}
   }else try{const saved=JSON.parse(sessionStorage.getItem('bb-table')||'null');if(validNumber(saved?.n)&&validKey(saved?.k)&&(!p.has('masa')||saved.n===n))B.token=saved}catch{}
   try {
    if(!await B.refreshPromo())throw Error('OFFLINE');
-   if(B.catalogReady(B.promo)){applyInitial(B.promo.products,B.promo.settings);return}
-   // Compatibility with the previous public catalog during a staged rollout.
-   const [products,settings]=await Promise.all([B.rest('bb_products?select=id,price,available',{timeout:3500}),B.rest('bb_settings?id=eq.1&select=*',{timeout:3500})]);
-   applyInitial(products,settings?.[0]);
+   applyInitial(B.promo.products,B.promo.settings);
   }catch(e){B.ready=false;console.warn('Menu connection unavailable; using offline menu.')}
  };
 
