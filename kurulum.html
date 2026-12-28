@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://patyfnlzohfciaiwsyts.supabase.co; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>İşletme kurulumu</title>
+<link rel="stylesheet" href="kurulum.css?v=210">
+<script defer src="backend.js?v=28"></script>
+<script defer src="kurulum.js?v=210"></script>
+</head>
+<body>
+<main>
+ <aside>
+  <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M3 22h26M6 26h20M5 19a11 11 0 0 1 22 0M16 8V5M14 5h4M10 16q1-3 4-4"/></svg>İŞLETME YÖNETİMİ</div>
+  <div class="intro"><span>14 GÜN ÜCRETSİZ</span><h2>Kendi menün,<br>kendi düzenin.</h2><p>Menünü hazırla, masalarını ekle ve hazır olduğunda sipariş alımını aç.</p></div>
+ </aside>
+ <article>
+  <ol aria-label="Kurulum adımları"><li aria-current="step">Hesap</li><li>İşletme</li><li>Panel</li></ol>
+  <noscript>Kurulum için JavaScript’i etkinleştir.</noscript>
+  <section id="account">
+   <h1 tabindex="-1">İşletmeni kur</h1>
+   <p>Platform yöneticisinin tanımladığı doğrulanmış hesapla giriş yap. Her hesap tek işletme için kullanılabilir.</p>
+   <form id="login">
+    <fieldset disabled>
+     <label>E-posta<input id="mail" type="email" maxlength="254" autocomplete="username" required placeholder="ad@isletme.com"></label>
+     <label>Şifre<input id="password" type="password" autocomplete="current-password" required></label>
+     <button class="primary">Devam et <span>→</span></button>
+    </fieldset>
+   </form>
+   <p class="hint">Hesabın yoksa platform yöneticisinden erişim iste. Kart bilgisi gerekmez.</p>
+   <a class="minor" href="yonetim.html">← Yönetici girişine dön</a>
+  </section>
+  <section id="business" hidden>
+   <h1 tabindex="-1">İşletme bilgileri</h1>
+   <p>İşletme adı ve logo menüde görünür. İletişim adın yalnızca platform yöneticisiyle paylaşılır.</p>
+   <form id="setup"><fieldset>
+    <label>Adın ve soyadın<input id="contact" autocomplete="name" minlength="2" maxlength="64" required></label>
+    <div class="pair">
+     <label>İşletme adı<input id="name" autocomplete="organization" minlength="2" maxlength="48" placeholder="Örnek Kafe" required></label>
+     <label>İşletme türü<select id="category" required><option value="">Tür seç</option><option>Kafe</option><option>Restoran</option><option>Bar</option><option>Otel</option><option>Diğer</option></select></label>
+    </div>
+    <label>Bağlantı adı<input id="slug" required minlength="3" maxlength="40" placeholder="ornek-kafe" pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]" title="3–40 karakter, küçük İngilizce harf, rakam veya arada tek tire" autocapitalize="none" spellcheck="false" aria-describedby="link"></label>
+    <output id="link" for="slug">3–40 karakter. Küçük İngilizce harf, rakam ve tire kullan.</output>
+    <div class="logo"><img hidden alt="Logo önizlemesi" id="preview"><div><label>Logo (isteğe bağlı)<input id="logo" type="file" accept="image/jpeg,image/png,image/webp"></label><small>JPG, PNG veya WebP · En fazla 8 MB</small></div><button type="button" class="minor" id="remove" hidden>Kaldır</button></div>
+    <p class="hint">Menü bağlantın herkese açık olacak. 24 örnek ürünle başlayacaksın. Sipariş alımı kapalı kalacak. Bugün 14 günlük Premium denemenin ilk günü.</p>
+    <button class="primary">İşletmeyi oluştur <span>→</span></button>
+    <button class="minor" id="switch" type="button">Hesap değiştir</button>
+   </fieldset></form>
+  </section>
+  <section id="result" hidden>
+   <span class="check" aria-hidden="true">✓</span>
+   <h1 id="headline" tabindex="-1">İşletmen hazır</h1>
+   <p id="detail"></p><p class="hint" id="warning" hidden></p>
+   <a class="primary" id="panel">Yönetim paneline git <span>→</span></a>
+   <div class="links"><a id="menu" target="_blank" rel="noopener">Menüyü aç ↗</a><button type="button" id="copy" class="minor">Panel bağlantısını kopyala</button></div>
+   <output id="manual" hidden></output>
+   <p class="hint">Paneli açınca aynı e-posta ve şifreyle giriş yap.</p>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+ </article>
+</main>
+</body>
+</html>

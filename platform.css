@@ -59,3 +59,11 @@
 #venues .venue-toolbar{flex-wrap:wrap}
 @media(max-width:960px){#venues .license-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.license-metrics>div{padding:13px}}
 @media(max-width:620px){#venues .venue-toolbar input{flex:1 0 100%;max-width:100%}#venues .venue-toolbar select{flex:1 1 100px;min-width:0}#venues .license-actions button{flex:1 1 120px}#venues .license-metrics small{font-size:12px}#venues .license-metrics b{font-size:19px}}
+
+#setup-link{display:block;color:var(--gold);margin:12px 0 18px;text-decoration:none;font-weight:600}
+#setup-link[hidden]{display:none}
+#setup-link:hover{text-decoration:underline}
+#venues .setup-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:15px;margin:0 0 16px}
+#venues .setup-note div{flex:1 1 325px}
+#venues .setup-note p{margin:5px 0 0}
+#venues .setup-note button{white-space:normal;color:var(--gold)}
