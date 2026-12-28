@@ -10,13 +10,13 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
  B.rest=(path,o)=>B.request('/rest/v1/'+path,o);
  B.rpc=(name,body,auth)=>B.rest('rpc/'+name,{method:'POST',body,auth});
  B.login=(email,password)=>B.request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
- B.available=id=>B.products[id]?.available!==false;
+ B.available=id=>!B.products[id]?.archived&&B.products[id]?.available!==false;
  const clockKeys=['opening','closing','kitchen_cutoff','bar_cutoff','happy_start','happy_end'];
  B.validSettings=c=>!!c&&clockKeys.every(k=>typeof c[k]==='string'&&/^([01]\d|2[0-3]):[0-5]\d/.test(c[k]))&&Number.isInteger(c.happy_rate)&&c.happy_rate>=0&&c.happy_rate<=100&&Number.isInteger(c.virgin_price)&&typeof c.orders_enabled==='boolean';
  B.validProducts=a=>{
   if(!Array.isArray(a)||!a.length||!a.every(x=>x&&/^[ia]\d+$/.test(x.id)&&Number.isInteger(x.price)&&x.price>0&&typeof x.available==='boolean'))return false;
   const ids=new Set(a.map(x=>x.id)),s=window.SITE;
-  return ids.size===a.length&&(!s||(s.urunler.every((_,i)=>ids.has('i'+i))&&s.atistirma.every((_,i)=>ids.has('a'+i))));
+  return ids.size===a.length&&a.every(x=>+x.id.slice(1)<a.length&&(!+x.id.slice(1)||ids.has(x.id[0]+(+x.id.slice(1)-1))))&&(!s||(s.urunler.every((_,i)=>ids.has('i'+i))&&s.atistirma.every((_,i)=>ids.has('a'+i))));
  };
  B.catalogReady=x=>B.validSettings(x?.settings)&&B.validProducts(x?.products);
  let promoFlight=null,promoAt=0;
@@ -25,10 +25,32 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
   if(reuseMs&&Date.now()-promoAt<reuseMs)return B.promoReady;
   promoFlight=(async()=>{try{const x=await B.rest('rpc/bb_campaigns_public',{method:'POST',body:{},timeout:3500});if(!B.catalogReady(x)||!Array.isArray(x?.campaigns)||!Array.isArray(x?.pairs)||!x.happy||x.happy.start!==x.settings.happy_start||x.happy.end!==x.settings.happy_end||x.happy.rate!==x.settings.happy_rate||x.happy.virgin_price!==x.settings.virgin_price||x.happy.orders_enabled!==x.settings.orders_enabled||!Number.isFinite(Date.parse(x.server_now)))throw Error('INVALID_PROMO');B.promo=x;B.promoReady=true;B.promoClock=Date.parse(x.server_now)-Date.now();promoAt=Date.now();return true}catch(e){B.promo=null;B.promoReady=false;promoAt=Date.now();return false}finally{promoFlight=null}})();return promoFlight
  };
+ B.photoURL=path=>typeof path==='string'&&/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.webp$/.test(path)?url+'/storage/v1/object/public/bb-menu/'+path:'';
+ B.signature=rows=>JSON.stringify(rows.map(x=>[x.id,x.archived,x.name,x.category,x.description,x.photo]));
+ function mergeCatalog(s,rows){
+  B.initialSignature=B.signature(rows);
+  const original=new Map(s.urunler.map((u,i)=>[u.ad,i]));
+  for(const x of rows){
+   const i=+x.id.slice(1),photo=B.photoURL(x.photo);
+   if(x.id.startsWith('a')){
+    const a=s.atistirma[i]??=['','',0,'','','img/logo-k.webp'];
+    a[0]=x.name??a[0];a[1]=x.description??a[1];a[2]=x.price;a[5]=photo||a[5];a[6]=x.category;
+    continue;
+   }
+   const cocktail=x.kind==='cocktail';
+   const u=s.urunler[i]??={grup:cocktail?'kokteyl':'alkolsuz',etiketsiz:1,dev:'BASRI’S',renk:['#61b7b0','#134044','#ffffff24','#ffe59f','#202329','#ffffff'],ucusan:['buz','yaprak','limon','buz'],etiketler:[],resim:'img/logo-k.webp',ekler:[],icinde:cocktail?[]:null,sutsuz:x.milkless,boy:78,aciklama:'',custom:true};
+   u.ad=x.name??u.ad;u.kategori=x.category??u.kategori;u.fiyat=x.price;u.aciklama=x.description??u.aciklama;
+   if(u.custom){u.tur=u.kategori;u.vurgu=u.kategori}
+   if(photo){u.resim=u.kucuk=photo;u.etiketsiz=1;u.boy=78}
+  }
+  for(const a of s.atistirma)for(const key of [3,4])if(original.has(a[key]))a[key]=s.urunler[original.get(a[key])].ad;
+  for(const group of Object.values(s.ruh))for(const pair of group)pair[1]=pair[1].map(name=>original.has(name)?s.urunler[original.get(name)].ad:name);
+  s.gruplar=s.gruplar.filter(([key])=>s.urunler.some((u,i)=>!B.products['i'+i]?.archived&&(u.grup||'alkolsuz')===key));
+ }
  function applyInitial(products,c){
   if(!B.validProducts(products)||!B.validSettings(c))throw Error('INVALID_CATALOG');
   B.products=Object.fromEntries(products.map(x=>[x.id,x]));B.settings={...c};const s=window.SITE;
-  products.forEach(x=>{let i=+x.id.slice(1);if(x.id[0]==='i'&&s.urunler[i])s.urunler[i].fiyat=x.price;if(x.id[0]==='a'&&s.atistirma[i])s.atistirma[i][2]=x.price});
+  mergeCatalog(s,products);
   s.saat={acilis:c.opening.slice(0,5),kapanis:c.closing.slice(0,5),mutfak:c.kitchen_cutoff.slice(0,5),bar:c.bar_cutoff.slice(0,5)};
   s.alkolsuzKokteyl=c.virgin_price;s.firsat={bas:c.happy_start.slice(0,5),bit:c.happy_end.slice(0,5),oran:c.happy_rate,yazi:'Happy Hour: '+c.happy_end.slice(0,5)+'’ye kadar alkolsüz içeceklerde %'+c.happy_rate+' indirim'};B.ready=true;
  }
@@ -48,7 +70,10 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
   try {
    if(!await B.refreshPromo())throw Error('OFFLINE');
    applyInitial(B.promo.products,B.promo.settings);
-  }catch(e){B.ready=false;console.warn('Menu connection unavailable; using offline menu.')}
+   try{localStorage.setItem('bb-menu-v25',JSON.stringify({products:B.promo.products,settings:B.promo.settings}))}catch{}
+  }catch(e){
+   try{const cached=JSON.parse(localStorage.getItem('bb-menu-v25'));if(B.catalogReady(cached))applyInitial(cached.products,cached.settings)}catch{}
+   B.ready=false;console.warn('Menu connection unavailable; using offline menu.')}
  };
 
 })();

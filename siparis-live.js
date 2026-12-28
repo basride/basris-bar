@@ -70,6 +70,10 @@
     B.settings={...c};B.ready=true;S.saat={...hours};SO.saat={...hours};catalogChanged=beforeHours!==JSON.stringify(hours);
    }
    if(!B.ready){B.promoReady=false;if(!busy)sync();return false}
+   if(B.signature(B.promo.products)!==B.initialSignature&&!document.getElementById('menu-reload')){
+    const reload=document.createElement('button');reload.id='menu-reload';reload.className='dg';reload.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:1000;background:#222;color:white';
+    reload.textContent=tr('Menü güncellendi · Yenile','Menu updated · Refresh');reload.onclick=()=>location.reload();document.body.append(reload);
+   }
    const h=B.promo.happy;const bas=h.start.slice(0,5),bit=h.end.slice(0,5),oran=+h.rate;
    S.firsat={bas,bit,oran,yazi:tr('Happy Hour: '+bit+'’ye kadar alkolsüz içeceklerde %'+oran+' indirim','Happy Hour: '+oran+'% off alcohol-free drinks until '+bit)};
    if(SO!==S)SO.firsat={...S.firsat};

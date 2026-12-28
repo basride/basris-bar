@@ -35,7 +35,7 @@ window.BBRecovery=({rpc,refresh,epoch})=>{
   $('list').replaceChildren();$('pick').replaceChildren();$('counts').replaceChildren();
   const last=points[0];
   $('date').textContent=last?date(last.at):'Henüz yedek yok';
-  $('size').textContent=last?reasons[last.reason]+' · '+size(last.bytes)+' · 20 tablo':'İlk yedeği oluşturun.';
+  $('size').textContent=last?reasons[last.reason]+' · '+size(last.bytes)+' · '+Object.keys(last.counts).length+' tablo':'İlk yedeği oluşturun.';
   if(!last)return;
   for(const [k,title] of [['bb_products','Ürün'],['bb_orders','Sipariş'],['payments','Ödeme']]){
    const s=el('span',title);s.prepend(el('b',last.counts[k]));$('counts').append(s)

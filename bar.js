@@ -46,7 +46,7 @@ const KP=$('.kartp');
 function kartYaz(){
  const satir=(ad,fiyat,detay='')=>`<li><span><strong>${kac(ad)}</strong>${detay?'<small>'+kac(detay)+'</small>':''}</span><b>${kac(fiyat)}</b></li>`;
  const icecek=LI().map(i=>{const u=U[i];return satir(u.ad,lira(u.fiyat),kok(u)?T('Alkolsüz')+' '+lira(S.alkolsuzKokteyl):S.boylar.map(b=>b[0]+' '+lira(u.fiyat+b[1])).join(' · '))}).join('');
- const atis=S.atistirma.map(a=>satir(a[0],lira(a[2]))).join('');
+ const atis=S.atistirma.filter((a,i)=>!BB.products["a"+i]?.archived).map(a=>satir(a[0],lira(a[2]))).join('');
  $('div',KP).innerHTML=`<section class="canli-menu"><img class="canli-logo" src="${S.logoKucuk||S.logo}" alt="${kac(S.marka)}"><h2>${kac(T('Menü kartı'))}</h2><h3>${kac(S.gruplar.find(g=>g[0]===G)[1])}</h3><ul>${icecek}</ul><h3>${T('Atıştırmalıklar')}</h3><ul>${atis}</ul><p>${kac(S.vergi)}${PARA==='TRY'?'':' · '+kac(T('Döviz fiyatları sabit kur üzerinden hesaplanır.'))}</p></section>`;
 }
 $('#mkart').onclick=()=>{kartYaz();KP.showModal();KP.scrollTop=0};
@@ -54,7 +54,7 @@ $$('.kp').forEach(b=>b.onclick=()=>b.closest('dialog').close());[KP,$('.sirp')].
 /* ---- barmenin sırrı ---- */
 const SP=$('.sirp');document.addEventListener('click',e=>{const b=e.target.closest('[data-sir]');if(!b)return;const u=U[b.dataset.sir];SP.style.cssText=renk(u);$('h2',SP).textContent=u.ad;$('dl',SP).innerHTML=['Bu tarifin sırrı ne?','Hangi bardakta gelir?','Hangi müzikle iyi gider?'].map((s,i)=>`<dt>${kac(T(s))}</dt><dd>${kac(u.sir[i])}</dd>`).join('');SP.showModal()});
 /* ---- kararsızım: barmen seçsin ---- */
-let bsS=0;function barmenSec(){const l=LI().filter(i=>i!==bsS),i=l[Math.floor(Math.random()*l.length)],a=S.atistirma.findIndex(x=>x.includes(U[i].ad)),n=++bsN;bsS=i;$$('.rs [aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',false));const bit=()=>oneriYaz(i,a);if(sakin)return bit();let k=0;const t=()=>{if(n!==bsN)return;if(k++>8)return bit();const j=l[k%l.length],u=U[j];RB.style.cssText=renk(u);$('.ro').innerHTML=`<b aria-hidden="true">?</b>${urun(u)}`;setTimeout(t,70+k*22)};t()}
+let bsS=0;function barmenSec(){const l=LI().filter((i,j,a)=>a.length===1||i!==bsS),i=l[Math.floor(Math.random()*l.length)],a=S.atistirma.findIndex((x,j)=>BB.available("a"+j)&&x.includes(U[i].ad)),n=++bsN;bsS=i;$$('.rs [aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',false));const bit=()=>oneriYaz(i,a);if(sakin)return bit();let k=0;const t=()=>{if(n!==bsN)return;if(k++>8)return bit();const j=l[k%l.length],u=U[j];RB.style.cssText=renk(u);$('.ro').innerHTML=`<b aria-hidden="true">?</b>${urun(u)}`;setTimeout(t,70+k*22)};t()}
 window.bsN=window.bsN||0;$('[data-bs]').onclick=barmenSec;
 /* ---- etkinlikler (.ics takvime ekle dahil) ---- */
 const AY=T('Oca,Şub,Mar,Nis,May,Haz,Tem,Ağu,Eyl,Eki,Kas,Ara').split(','),GN=T('Pazar,Pazartesi,Salı,Çarşamba,Perşembe,Cuma,Cumartesi').split(','),GT='Pazar,Pazartesi,Salı,Çarşamba,Perşembe,Cuma,Cumartesi'.split(','),AT='Ocak,Şubat,Mart,Nisan,Mayıs,Haziran,Temmuz,Ağustos,Eylül,Ekim,Kasım,Aralık'.split(',');
@@ -147,7 +147,7 @@ async function hikayePaylas(u, btn) {
     const kartImg = btn.closest('.kart')?.querySelector('.kahraman img');
     const resimYolu = kartImg?.src || u.resim;
 
-    const img = new Image();
+    const img = new Image();img.crossOrigin="anonymous";
     await new Promise((res, rej) => {
       img.onload = res;
       img.onerror = () => rej(new Error('Image could not be loaded'));
