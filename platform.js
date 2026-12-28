@@ -3,9 +3,10 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  const panel=$('venues'),nav=$('venue-nav'),form=$('venue-create'),list=$('venue-list'),msg=$('venue-msg'),search=$('venue-search'),filter=$('venue-filter');
  const dialog=$('license-dialog'),editor=$('license-form'),month=$('ledger-month'),ledger=$('ledger-lines'),plan=$('license-plan'),trial=$('license-trial'),fee=$('license-fee'),start=$('license-start'),end=$('license-end');
  const plans={basic:'Başlangıç',pro:'Profesyonel',premium:'Premium'};
+ const methods={transfer:'Havale / EFT',cash:'Nakit',other:'Diğer'};
  const descriptions={basic:'Menü, masalar, personel, siparişler ve temel raporlar. Stok takibi durur.',pro:'Başlangıç özelliklerine ek olarak stok ve maliyet yönetimi.',premium:'Profesyonel özelliklerine ek olarak akıllı satış analizi.'};
  const labels={trial:'Deneme',paid:'Aktif abonelik',expired:'Süresi doldu',scheduled:'Başlamadı',suspended:'Askıda',root:'Ana işletme'};
- const errors={VENUE_TAKEN:'Bu bağlantı adı kullanımda.',VENUE_ACCOUNT:'Doğrulanmış ve aktif bir giriş hesabı bulunamadı.',VENUE_ASSIGNED:'Bu hesap başka bir işletmeye veya personele bağlı.',VENUE_INVALID:'İşletme adı, bağlantı adı ve e-postayı kontrol edin.',VENUE_STALE:'Bu kayıt değişmiş. Listeyi yenileyin.',LICENSE_INVALID:'Paket, tarih ve ücret bilgilerini kontrol edin.',LICENSE_STALE:'Bu kayıt değişmiş. Listeyi yenileyin.',RECEIPT_INVALID:'Ödeme tarihi ve tutarını kontrol edin.'};
+ const errors={RENEW_BLOCKED:'Önce askıyı kaldırın veya başlangıç tarihini kontrol edin.',VENUE_TAKEN:'Bu bağlantı adı kullanımda.',VENUE_ACCOUNT:'Doğrulanmış ve aktif bir giriş hesabı bulunamadı.',VENUE_ASSIGNED:'Bu hesap başka bir işletmeye veya personele bağlı.',VENUE_INVALID:'İşletme adı, bağlantı adı ve e-postayı kontrol edin.',VENUE_STALE:'Bu kayıt değişmiş. Listeyi yenileyin.',LICENSE_INVALID:'Paket, tarih ve ücret bilgilerini kontrol edin.',LICENSE_STALE:'Bu kayıt değişmiş. Listeyi yenileyin.',RECEIPT_INVALID:'Ödeme tarihi ve tutarını kontrol edin.'};
  const links=[['Menü','./'],['Yönetim','yonetim.html'],['Personel','personel.html']];
  const money=n=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₺';
  const sum=(rows,key)=>money(rows.reduce((n,x)=>n+Math.round(Number(x[key])*100),0)/100);
@@ -30,10 +31,14 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    if(ep!==epoch()||seq!==rev)return;
    if(!Object.hasOwn(plans,r?.plan)||![1,2,3].includes(r.level))throw Error('PLAN');
    level=r.level;lockTabs();
+   const history=Array.isArray(r.recent)?r.recent:[];
+   $('my-receipts-list').innerHTML='<p>'+(r.trial?'Deneme süresi boyunca ücret alınmaz.':'Aylık ücret '+money(r.fee||0))+' Otomatik kart tahsilatı yok.</p>'+
+    (history.length?'<small>Son beş geçerli ödeme</small>'+history.map(h=>'<div><span>'+E(date(h.paid))+(h.renewed?' · '+E(date(h.renewed))+' tarihine kadar':'')+'</span><b>'+money(h.amount)+'</b></div>').join(''):'<p>Henüz geçerli tahsilat yok.</p>');
+   $('my-receipts').hidden=false;
    $('license-summary').textContent=plans[r.plan]+(r.trial?' · Ücretsiz deneme':'')+' · Son gün '+date(r.ends)+' · '+r.remaining+' gün kaldı';
   }catch{
    if(ep!==epoch()||seq!==rev)return;
-   level=1;lockTabs();$('license-summary').textContent='Paket doğrulanamadı. Paneli yenileyin.';
+   $('my-receipts').hidden=true;$('my-receipts-list').replaceChildren();level=1;lockTabs();$('license-summary').textContent='Paket doğrulanamadı. Paneli yenileyin.';
   }
   $('license-summary').hidden=false;
  }
@@ -47,7 +52,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
     (x.contact?'<p>'+E(x.category)+' · '+E(x.contact)+'</p>':'')+
     '<div class="license-line"><b>'+plans[x.plan]+'</b><small>'+details+'</small></div>'+
     '<p>'+(!active(x)?'Menü ve panel erişimi kapalı.':x.orders?'Sipariş alımı açık':'Sipariş alımı kapalı')+'</p>'+
-    (x.original?'':'<div class="license-actions"><button data-edit="save">'+(x.state==='expired'?'Aboneliği yenile':'Aboneliği düzenle')+'</button><button data-edit="receipt">Tahsilat gir</button><button data-toggle class="'+(x.active?'venue-stop':'primary')+'">'+(x.active?'Askıya al':'Etkinleştir')+'</button></div>')+
+    (x.original?'':'<div class="license-actions">'+(x.active&&x.state!=='scheduled'?'<button class="primary" data-edit="renew">Tahsil et ve uzat</button>':'')+'<button data-edit="save">'+(x.state==='expired'?'Aboneliği yenile':'Aboneliği düzenle')+'</button><button data-edit="receipt">Tahsilat gir</button><button data-toggle class="'+(x.active?'venue-stop':'primary')+'">'+(x.active?'Askıya al':'Etkinleştir')+'</button></div>')+
     (buttons?'<div class="venue-actions">'+buttons+'</div>':'')+'</article>';
   }).join('')||'<p class="muted">Aramanızla eşleşen işletme yok.</p>';
  }
@@ -59,10 +64,11 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
   $('license-metrics').innerHTML=rows.map(([k,v,h])=>'<div><small>'+k+'</small><b>'+v+'</b><span>'+h+'</span></div>').join('');
   month.value=period;$('ledger-total').textContent=collected;
   const bySlug=new Map(items.map(x=>[x.slug,x.name]));
-  ledger.innerHTML=receipts.map((r,i)=>'<div><span>'+E(bySlug.get(r.slug)||r.slug)+'<small>'+date(r.paid)+'</small></span><strong>'+money(r.amount)+'</strong>'+(r.void?'<small>İptal edildi</small>':'<button type="button" data-void="'+i+'">Kaydı iptal et</button>')+'</div>').join('')||'<p>Bu ay için tahsilat kaydı yok.</p>';
+  ledger.innerHTML=receipts.map((r,i)=>'<div><span>'+E(bySlug.get(r.slug)||r.slug)+'<small>'+date(r.paid)+(r.renewal?' · '+E(methods[r.renewal.method])+' · '+E(plans[r.renewal.plan])+' · '+date(r.renewal.until)+' tarihine kadar':' · Sadece tahsilat')+'</small></span><strong>'+money(r.amount)+'</strong>'+(r.void?'<small>İptal edildi</small>':'<button type="button" data-void="'+i+'">Kaydı iptal et</button>')+'</div>').join('')||'<p>Bu ay için tahsilat kaydı yok.</p>';
   renderCards();
  }
  function reset(){
+  $('my-receipts').open=false;$('my-receipts').hidden=true;$('my-receipts-list').replaceChildren();$('renew-preview').replaceChildren();
   rev++;allowed=busy=false;nav.hidden=panel.hidden=form.hidden=true;list.replaceChildren();items=[];receipts=[];search.value=filter.value=month.value=period=today='';form.reset();form.querySelector('fieldset').disabled=false;$('venue-count').textContent='';info('');$('venue-url').textContent='';$('venue-new').textContent='+ İşletme ekle';
   if(dialog.open)dialog.close();editing=null;editor.reset();month.disabled=false;$('ledger').open=false;ledger.replaceChildren();$('license-metrics').replaceChildren();$('ledger-total').textContent=$('license-venue').textContent=$('license-summary').textContent='';$('license-summary').hidden=true;level=BB.tenant?1:3;lockTabs();
  }
@@ -76,9 +82,9 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    if(!Array.isArray(r?.items)||!r.items.some(x=>x.original)||!Array.isArray(r.receipts)||!r.today)throw Error('ACCESS');
    items=r.items;allowed=true;nav.hidden=false;receipts=r.receipts;today=r.today;period=r.month;
    if(op==='create'){form.reset();form.hidden=true;$('venue-new').textContent='+ İşletme ekle';search.value=filter.value=''}
-   if(op==='receipt')$('ledger').open=true;
+   if(op==='receipt'||op==='renew')$('ledger').open=true;
    if(dialog.open)dialog.close();
-   render();info(({create:'İşletme oluşturuldu. 14 günlük deneme başladı.',suspend:'Erişim askıya alındı.',activate:'Askı kaldırıldı. Erişim abonelik tarihlerine göre belirlenir.',save:'Abonelik güncellendi.',receipt:'Tahsilat kaydedildi.',void:'Tahsilat kaydı iptal edildi.'})[op]||'');
+   render();info(({create:'İşletme oluşturuldu. 14 günlük deneme başladı.',suspend:'Erişim askıya alındı.',activate:'Askı kaldırıldı. Erişim abonelik tarihlerine göre belirlenir.',save:'Abonelik güncellendi.',receipt:'Tahsilat kaydedildi.',renew:'Tahsilat kaydedildi. Abonelik '+(data.until?date(data.until):'')+' tarihine kadar uzatıldı.',void:data.restore?'Tahsilat iptal edildi ve önceki aboneliğe dönüldü.':'Tahsilat iptal edildi. Abonelik değişmedi.'})[op]||'');
   }catch(err){
    if(ep!==epoch()||seq!==rev)return;
    if(initial||err.message==='FORBIDDEN'){reset();return}
@@ -96,15 +102,35 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
   run('create',data);
  };
  function trialMode(){fee.disabled=trial.checked;if(trial.checked)fee.value='0'}
+ function plusDays(s,n){
+  const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);
+ }
+ const renewPlan=$('renew-plan'),method=$('renew-method'),received=$('renew-received'),amountField=$('receipt-amount');
+ function previewRenewal(){
+  if(!editing?.renew)return;
+  const x=editing.source;
+  const note=x.trial&&x.ends>=today?'Deneme bugün ücretli pakete dönüşür. Kalan günler korunur.':x.ends<today?'Yeni dönem bugün başlar.':'Mevcut son güne 30 gün eklenir.';
+  $('renew-preview').innerHTML='<small>'+(editing.test?'DENEME · KAYIT OLUŞMAZ':'YENİ SON GÜN')+'</small><strong>'+date(editing.until)+'</strong><p>'+note+' Seçilen paket hemen uygulanır. Girilen tutar yeni aylık ücret olur.</p><b>'+plans[renewPlan.value]+' · '+money(amountField.value||0)+' / ay</b>';
+ }
+ renewPlan.onchange=amountField.oninput=previewRenewal;
+ $('renew-test').onclick=()=>{
+  if(busy||!allowed||BB.tenant)return;
+  edit({name:'Örnek Kafe',slug:'örnek kayıt',plan:'pro',trial:false,fee:0,starts:today,ends:plusDays(today,6)},'test');
+ };
  function edit(x,op){
-  const pay=op==='receipt';
-  editing={slug:x.slug,revision:x.version,op,id:pay?crypto.randomUUID():null};
+  const test=op==='test',renew=op==='renew'||test,pay=op==='receipt'||renew;
+  editing={slug:x.slug,revision:x.version,op,id:pay&&!test?crypto.randomUUID():null,test,renew,source:x,until:renew?plusDays(x.ends<today?today:x.ends,x.ends<today?29:30):null};
+  $('renew-fields').hidden=$('renew-fields').disabled=!renew;
+  $('renew-ack').hidden=received.disabled=test;received.checked=false;
+  $('receipt-help').textContent=test?'Bu örnekte istediğin tutarı dene. Veriler kaydedilmez ve ödeme alınmaz.':renew?'Sadece aldığın tam dönem ücretini yaz. Bu işlem banka veya kart ödemesi başlatmaz.':'Yalnızca aldığınız ödemeyi kaydedin. Kayıt, abonelik süresini değiştirmez.';
+  $('license-save').textContent=test?'Sonucu göster':renew?'Tahsilatı kaydet ve 30 gün uzat':'Kaydet';
+  method.value=test?'transfer':'';renewPlan.value=x.plan;
   $('license-error').textContent='';$('license-venue').textContent=x.name+' · '+x.slug;
-  $('license-title').textContent=pay?'Tahsilat gir':'Aboneliği düzenle';
+  $('license-title').textContent=test?'Örnek yenileme':renew?'Tahsil et ve uzat':pay?'Tahsilat gir':'Aboneliği düzenle';
   $('receipt-fields').hidden=$('receipt-fields').disabled=!pay;$('plan-fields').hidden=$('plan-fields').disabled=pay;
   plan.value=x.plan;trial.checked=x.trial;fee.value=x.fee;start.value=x.starts;end.value=x.ends;
   $('receipt-amount').value=x.fee||'';$('receipt-day').value=$('receipt-day').max=today;
-  trialMode();plan.onchange();dialog.showModal();
+  trialMode();plan.onchange();previewRenewal();dialog.showModal();dialog.scrollTop=0;
  }
  plan.onchange=()=>{$('plan-explain').textContent=descriptions[plan.value]};
  trial.onchange=trialMode;
@@ -123,6 +149,16 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    run(op,{slug,revision,plan:plan.value,trial:trial.checked,fee:trial.checked?'0':fee.value,starts:start.value,ends:end.value});
   }else{
    const amount=$('receipt-amount').value,paid=$('receipt-day').value;
+   if(editing.test){
+    $('renew-preview').innerHTML='<small>ÖRNEK TAMAMLANDI</small><strong>'+money(amount)+'</strong><p>'+plans[renewPlan.value]+' paketi için '+methods[method.value]+' ile tahsilat kaydedilseydi son gün '+date(editing.until)+' olurdu. Hiçbir kayıt oluşturulmadı.</p>';
+    $('renew-preview').scrollIntoView({block:'nearest'});return;
+   }
+   if(op==='renew'){
+    const until=editing.until;
+    const change=editing.source.plan!==renewPlan.value?' Paket bugün değişir.':'';
+    if(confirm(slug+' · '+date(paid)+' · '+methods[method.value]+' ile alınan '+money(amount)+' kaydedilsin mi? '+plans[renewPlan.value]+' paketi '+date(until)+' tarihine kadar geçerli olacak.'+change+' Karttan para çekilmez.'))run(op,{slug,revision,id,paid,amount,month:paid.slice(0,7),today,until,plan:renewPlan.value,received:received.checked,method:method.value});
+    return;
+   }
    if(confirm(slug+' · '+date(paid)+' tarihinde alınan '+money(amount)+' kaydedilsin mi?'))run(op,{slug,revision,id,paid,amount,month:paid.slice(0,7)});
   }
  };
@@ -131,7 +167,10 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  ledger.onclick=e=>{
   const b=e.target.closest('[data-void]');if(!b||busy)return;
   const r=receipts[+b.dataset.void],x=items.find(v=>v.slug===r.slug);
-  if(x&&confirm(x.name+' · '+date(r.paid)+' tarihli '+money(r.amount)+' kaydı iptal edilsin mi? Bankadan iade yapılmaz.'))run('void',{id:r.id,slug:r.slug,revision:x.version});
+  if(!x)return;
+  const restore=!!r.renewal&&r.renewal.revision===x.version;
+  const notice=restore?' Önceki aboneliğe dönülecek. Erişim süresi kısalabilir veya sona erebilir.':r.renewal?' Sonraki işlemler nedeniyle abonelik süresi korunacak. Gerekirse ayrıca düzenleyin.':' Abonelik süresi değişmez.';
+  if(confirm(x.name+' · '+date(r.paid)+' tarihli '+money(r.amount)+' kaydı iptal edilsin mi?'+notice+' Bankadan iade yapılmaz.'))run('void',{id:r.id,slug:r.slug,revision:x.version,restore});
  };
  list.onclick=async e=>{
   const b=e.target.closest('button');if(!b||busy)return;
