@@ -15,6 +15,8 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  const active=x=>['trial','paid','root'].includes(x.state),soon=x=>!x.original&&active(x)&&x.remaining<=7;
  const address=(slug,file='./')=>{const url=new URL(file,location.href);if(slug!=='basris-bar')url.searchParams.set('isletme',slug);return url.href};
  let items=[],receipts=[],busy=false,rev=0,allowed=false,today='',editing=null,period='',level=BB.tenant?1:3;
+ const finance=window.setupFinance?.({$,rpc,epoch,canView:()=>allowed&&!BB.tenant,getDay:()=>today,plans,money,date,E});
+ if(!finance)$('fin-open').hidden=true;
  const info=(s,bad=false)=>{msg.textContent=s;msg.classList.toggle('bad',bad)};
  const required={inventory:2,analytics:3};
  const canOpen=id=>!(id in required)||level>=required[id];
@@ -254,6 +256,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  }
  $('renewal-pending-count').onclick=()=>{filter.value='requests';search.value='';renderCards();filter.focus();filter.scrollIntoView({block:'center'})};
  function reset(){
+  finance?.reset();
   resetInbox();
   lastPlan=null;sending=false;reqPanel.hidden=true;$('request-note').textContent=$('rq-explain').textContent=$('rq-state').textContent='';$('renewal-pending-count').hidden=$('rq-badge').hidden=true;$('renewal-pending-count').textContent=$('rq-badge').textContent='';
   if(cycle.open)cycle.close();clearCycle();cycleForm.reset();
