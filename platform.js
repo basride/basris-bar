@@ -15,6 +15,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  const active=x=>['trial','paid','root'].includes(x.state),soon=x=>!x.original&&active(x)&&x.remaining<=7;
  const address=(slug,file='./')=>{const url=new URL(file,location.href);if(slug!=='basris-bar')url.searchParams.set('isletme',slug);return url.href};
  let items=[],receipts=[],busy=false,rev=0,allowed=false,today='',editing=null,period='',level=BB.tenant?1:3;
+ const support=window.setupSupport?.({$,rpc,epoch,E});
  const historyPanel=window.setupCustomerHistory?.({$,rpc,epoch,E,canView:()=>allowed&&!BB.tenant,plans,methods,labels,date,money});
  if(!historyPanel)$('ch-sample').parentElement.hidden=true;
  const finance=window.setupFinance?.({$,rpc,epoch,canView:()=>allowed&&!BB.tenant,getDay:()=>today,plans,money,date,E});
@@ -101,6 +102,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
   }
  }
  function startInbox(){
+  support?.start();
   bell.hidden=false;
   if(!pollTimer)pollTimer=setInterval(()=>{if(!document.hidden)updateFeed()},60000);
   updateFeed();
@@ -258,6 +260,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  }
  $('renewal-pending-count').onclick=()=>{filter.value='requests';search.value='';renderCards();filter.focus();filter.scrollIntoView({block:'center'})};
  function reset(){
+  support?.reset();
   historyPanel?.reset();finance?.reset();
   resetInbox();
   lastPlan=null;sending=false;reqPanel.hidden=true;$('request-note').textContent=$('rq-explain').textContent=$('rq-state').textContent='';$('renewal-pending-count').hidden=$('rq-badge').hidden=true;$('renewal-pending-count').textContent=$('rq-badge').textContent='';
