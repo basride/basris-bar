@@ -7,3 +7,7 @@
 .pending-restore{display:block;flex-shrink:0;margin:8px 16px;padding:11px 12px;border:1px solid #b97722;background:#fff3d6;color:#613e0b;border-radius:10px;font-weight:750;cursor:pointer;text-align:center}
 .sepet[aria-busy=true] .cart-scroll,.sepet[aria-busy=true]>header{opacity:.68}
 .sepet[aria-busy=true] #onay{cursor:wait;opacity:.7}
+
+.menu-connection .menu-retry{display:inline-block;padding:7px 13px;border-radius:9px;font-weight:750;color:#382718;background:#ffdb92;margin:3px 5px;min-height:38px;cursor:pointer}
+.menu-connection .menu-retry:disabled{display:none}
+.ust .menu-connection{padding:4px 12px;font-size:12px;line-height:1.35}.ust .menu-retry{min-height:36px}
