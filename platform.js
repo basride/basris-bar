@@ -68,6 +68,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
   renderCards();
  }
  function reset(){
+  if(cycle.open)cycle.close();clearCycle();cycleForm.reset();
   $('my-receipts').open=false;$('my-receipts').hidden=true;$('my-receipts-list').replaceChildren();$('renew-preview').replaceChildren();
   rev++;allowed=busy=false;nav.hidden=panel.hidden=form.hidden=true;list.replaceChildren();items=[];receipts=[];search.value=filter.value=month.value=period=today='';form.reset();form.querySelector('fieldset').disabled=false;$('venue-count').textContent='';info('');$('venue-url').textContent='';$('venue-new').textContent='+ İşletme ekle';
   if(dialog.open)dialog.close();editing=null;editor.reset();month.disabled=false;$('ledger').open=false;ledger.replaceChildren();$('license-metrics').replaceChildren();$('ledger-total').textContent=$('license-venue').textContent=$('license-summary').textContent='';$('license-summary').hidden=true;level=BB.tenant?1:3;lockTabs();
@@ -106,6 +107,60 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
   const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);
  }
  const renewPlan=$('renew-plan'),method=$('renew-method'),received=$('renew-received'),amountField=$('receipt-amount');
+ // Isolated example. No session, storage, billing RPC or provider calls.
+ const cycle=$('cycle-demo'),cycleForm=$('cycle-form'),output=$('cycle-output'),retry=$('cycle-retry'),change=$('cycle-change'),amountBox=$('cycle-amount');
+ function clearCycle(){
+  output.replaceChildren();retry.hidden=change.hidden=true;cycleForm.hidden=false;
+  $('cycle-hint').hidden=false;amountBox.setCustomValidity('');
+ }
+ function runCycle(recover=false){
+  const value=amountBox.value.trim().replace(',','.');
+  if(!/^[0-9]{1,8}(?:[.][0-9]{1,2})?$/.test(value)||Number(value)<=0){
+   amountBox.setCustomValidity('0,01 ile 99999999,99 arasında bir tutar gir. Binlik ayracı kullanma.');
+   amountBox.reportValidity();return;
+  }
+  if(!cycleForm.checkValidity())return;
+  const amount=Math.round(Number(value)*100),startDay=$('cycle-date').value;
+  const mode=$('cycle-case').value,lines=[],settled=new Set();
+  let paid=0,until='',state='Aktif',failed=false;
+  function row(day,status,caption,tone){
+   lines.push('<li class="'+tone+'"><div><b>'+status+'</b><small>'+date(day)+'</small></div><span>'+caption+'</span></li>');
+  }
+  function applyPayment(day,caption){
+   if(settled.has(day)){
+    row(day,'Tekrar bildirim yok sayıldı','Bu dönem zaten ödendi.','off');return;
+   }
+   settled.add(day);until=plusDays(day,29);paid+=amount;
+   row(day,caption,money(amount/100)+' · Son gün '+date(until),'ok');
+  }
+  for(let i=0;i<3;i++){
+   const day=plusDays(startDay,i*30);
+   if(i===1&&mode==='stop'){
+    state='Sona erdi';row(day,'Yenileme iptal edildi','Yeni dönem ücreti alınmadı.','off');break;
+   }
+   if((i===1&&mode==='decline')||(i===0&&mode==='first')){
+    row(day,'Ödeme reddedildi',i?'Süre uzatılmadı.':'Abonelik başlamadı.','bad');
+    if(!recover){failed=true;state='Ödeme bekliyor';break}
+    applyPayment(day,'Tekrar deneme başarılı');
+   }else applyPayment(day,i?'Otomatik yenileme':'İlk ödeme');
+   if(mode==='duplicate'&&i===1)applyPayment(day,'Otomatik yenileme');
+  }
+  cycleForm.hidden=$('cycle-hint').hidden=true;
+  output.innerHTML='<div class="cycle-stats"><small>'+plans[$('cycle-plan').value]+' · '+state+'</small><strong>'+money(paid/100)+'</strong><small>Örnek toplam · '+settled.size+' dönem</small></div><ol>'+lines.join('')+'</ol>'+
+   '<p>'+(failed?'Aynı gün başarılı bir ödeme olursa ne değişeceğini görebilirsin.':state==='Aktif'?'Sıradaki örnek ödeme '+date(plusDays(until,1)):'Erişim '+date(until)+' gününün sonunda biter.')+'</p>';
+  retry.hidden=!failed;change.hidden=false;cycle.scrollTop=0;
+  output.focus({preventScroll:true});
+ }
+ $('cycle-open').onclick=()=>{
+  if(!allowed||busy||BB.tenant)return;
+  clearCycle();cycleForm.reset();$('cycle-date').value=today;cycle.showModal();cycle.scrollTop=0;
+ };
+ $('cycle-close').onclick=()=>cycle.close();
+ cycle.onclose=()=>{clearCycle();cycleForm.reset()};
+ amountBox.oninput=()=>amountBox.setCustomValidity('');
+ cycleForm.onsubmit=e=>{e.preventDefault();if(!cycleForm.hidden)runCycle()};
+ retry.onclick=()=>{if(!retry.hidden)runCycle(true)};
+ change.onclick=()=>{clearCycle();cycle.scrollTop=0;$('cycle-case').focus({preventScroll:true})};
  function previewRenewal(){
   if(!editing?.renew)return;
   const x=editing.source;
