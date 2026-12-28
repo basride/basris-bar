@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Restoran, kafe ve bar yönetimi</title>
+<meta name="description" content="QR menü, sipariş ve masa yönetimi, stok takibi ve satış raporları tek panelde. Hesap açmadan örnek bir işletmeyi yönet.">
+<link rel="stylesheet" href="tanitim.css?v=211">
+<script defer src="marka.js?v=211"></script>
+<script defer src="tanitim.js?v=211"></script>
+</head>
+<body id="bas">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+ <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+ <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+ <symbol id="qr" viewBox="0 0 24 24"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4m0-4v1m-7 3v4h3m4 0h-1"/></symbol>
+ <symbol id="dish" viewBox="0 0 24 24"><path d="M2 18h20M4 21h16M3 15a9 9 0 1 1 18 0M12 6V3M10 3h4M7 13l2-2"/></symbol>
+ <symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4"/></symbol>
+ <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-4m5 4V9m5 7V5"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+ <symbol id="bill" viewBox="0 0 24 24"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 10h6m-6 4h4"/></symbol>
+ <symbol id="bell" viewBox="0 0 24 24"><path d="M10 4V3a2 2 0 0 1 4 0v1q5 1 5 9l2 4H3l2-4q0-8 5-9M9 20q3 4 6 0"/></symbol>
+ <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 1 1 14 0m0-17a4 4 0 0 1 0 8m2 3q4 1 4 6"/></symbol>
+</defs></svg>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<header><div class="wrap bar">
+ <a href="#bas" class="logo"><img data-mark alt="" width="40" height="34"><span data-brand>İşletme yönetimi</span></a>
+ <nav id="nav" aria-label="Ana menü">
+  <a href="#ozellikler">Özellikler</a><a href="#paketler">Paketler</a><a href="#sss">Sık sorulanlar</a><a href="#iletisim">İletişim</a>
+  <a href="yonetim.html" class="only-mobile" data-login>Panel girişi</a>
+ </nav>
+ <div class="actions"><a href="yonetim.html" class="desktop" data-login>Panel girişi</a><a class="btn dark" href="kurulum.html">İşletmeni kur <svg><use href="#right"/></svg></a>
+ <button id="toggle" aria-expanded="false" aria-controls="nav" aria-label="Menüyü aç"><span></span><span></span></button></div>
+</div></header>
+<main id="icerik">
+ <section class="wrap hero">
+  <div class="copy">
+   <div class="kicker"><svg><use href="#dish"/></svg>Restoran, kafe ve barlar için</div>
+   <h1 data-slogan>Restoran yönetimi tek panelde.</h1>
+   <p>Menünü güncelle, masalardan gelen siparişleri mutfağa ilet ve günün satışlarını tek ekrandan takip et.</p>
+   <div class="cta"><a class="btn hot" href="yonetim-demo.html" target="_blank" rel="noopener">Demoyu dene <svg><use href="#right"/></svg></a><a class="btn outline" href="./" target="_blank" rel="noopener"><svg><use href="#book"/></svg>Örnek menü</a></div>
+   <small><svg><use href="#check"/></svg> Demo için hesap veya kart gerekmez.</small>
+  </div>
+  <div class="scene" role="img" aria-label="Örnek yönetim panelinde günlük satış grafiği, siparişler ve telefonda Basri’s Bar menüsü. Tutarlar temsilidir.">
+   <div class="stage" aria-hidden="true">
+    <div class="orb"></div><div class="dots"></div>
+    <div class="tablet"><div class="screen">
+     <div class="rail"><img data-mark alt=""><svg><use href="#grid"/></svg><svg><use href="#bill"/></svg><svg><use href="#dish"/></svg><svg><use href="#book"/></svg><svg><use href="#box"/></svg><svg><use href="#chart"/></svg><svg><use href="#people"/></svg></div>
+     <div class="dash">
+      <div class="dhead"><b>Genel bakış</b><span class="sample">DEMO</span><svg><use href="#bell"/></svg><i>BB</i></div>
+      <div class="metrics"><div>Günlük satış<b>18.450 ₺</b></div><div>Siparişler<b>86</b></div><div>Aktif masa<b>12 <small>/ 18</small></b></div></div>
+      <div class="graph"><strong>Satışlar</strong><span>Bu hafta ⌄</span>
+       <svg viewBox="0 0 410 92" preserveAspectRatio="none"><defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".4"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient>
+       <path id="wave" d="M0 73C23 73 23 57 44 57S67 67 88 62 117 27 143 31 165 49 185 47 210 29 228 30 249 38 269 37 297 11 318 11 336 23 353 22 385 3 410 4"/></defs>
+       <path d="M0 10H410M0 34H410M0 58H410M0 82H410" stroke="#404046" stroke-width="1" stroke-dasharray="3 4"/>
+       <path d="M0 73C23 73 23 57 44 57S67 67 88 62 117 27 143 31 165 49 185 47 210 29 228 30 249 38 269 37 297 11 318 11 336 23 353 22 385 3 410 4V92H0Z" fill="url(#fade)" stroke="none"/>
+       <use href="#wave" stroke="currentColor" stroke-width="3"/><circle cx="318" cy="11" r="4.5" fill="#202124" stroke="currentColor" stroke-width="3"/></svg>
+       <div><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+      </div>
+      <div class="recent"><strong>Son siparişler</strong><div>Masa 07<span>2 ürün</span><i>Hazırlanıyor</i>650 ₺</div><div>Masa 03<span>3 ürün</span><i>Servis edildi</i>940 ₺</div></div>
+     </div>
+    </div></div>
+    <div class="phone"><div><div class="island"></div><div class="ptop"><img src="img/logo-k.webp" alt="">Basri’s Bar</div>
+     <div class="drink"><img src="img/k-mojito.webp" alt=""><i>♡</i></div>
+     <div class="pinfo"><span>KOKTEYLLER</span><b>Mojito</b><small>Taze nane, lime ve soda</small><div>450 ₺ <strong>＋</strong></div></div>
+    </div></div>
+    <div class="alert"><i><svg><use href="#bell"/></svg></i><div><b>Yeni sipariş</b><small>Masa 07 · 2 ürün</small></div><span>Şimdi</span></div>
+   </div>
+  </div>
+ </section>
+ <section class="wrap features" id="ozellikler" aria-label="Özellikler">
+  <div><svg><use href="#qr"/></svg><h3>QR menü</h3><p>Her masa için ayrı bir bağlantı oluştur. Fiyatları panelden güncelle.</p></div>
+  <div><svg><use href="#dish"/></svg><h3>Canlı sipariş</h3><p>Bar ve mutfak siparişlerini ayır, hazırlık durumunu takip et.</p></div>
+  <div><svg><use href="#box"/></svg><h3>Stok ve maliyet</h3><p>Reçetelere göre tüketimi izle, azalan malzemeleri gör.</p></div>
+  <div><svg><use href="#chart"/></svg><h3>Satış raporları</h3><p>Günün toplamını gör ve en çok satılan ürünleri karşılaştır.</p></div>
+ </section>
+ <section class="workflow">
+  <div class="wrap flow">
+   <div><p class="eyebrow">SİPARİŞ AKIŞI</p><h2>Masadan mutfağa,<br>mutfaktan servise.</h2><p id="step-text">Misafir QR kodu okutur, ürünlerini seçer ve notunu ekler. Sipariş masa numarasıyla paneline düşer.</p>
+    <a class="textlink" href="yonetim-demo.html" target="_blank" rel="noopener">Demo panelini aç <svg><use href="#right"/></svg></a>
+   </div>
+   <div class="sim">
+    <div class="simhead"><span>ÖRNEK SİPARİŞ</span><span id="phase" role="status">1 / 4 · Yeni</span></div>
+    <h3>Masa 07</h3>
+    <div class="item"><img src="img/kk-mojito.webp" alt="" loading="lazy"><div>Mojito<small>Az buzlu</small></div><span>1 adet</span></div>
+    <div class="item"><img src="img/a-patates.webp" alt="" loading="lazy"><div>Patates kızartması<small>Soslar ayrı olsun</small></div><span>1 adet</span></div>
+    <div class="progress" aria-hidden="true"><i class="lit"></i><i></i><i></i><i></i></div>
+    <button id="advance" class="btn hot" hidden>Hazırlamaya başla</button>
+   </div>
+  </div>
+ </section>
+ <section class="wrap section" id="paketler">
+  <p class="eyebrow">PAKETLER</p><h2>İşletmene uygun paketi bul.</h2>
+  <p class="intro">Yeni işletmeler 14 gün boyunca tüm Premium özelliklerini ücretsiz kullanır.</p>
+  <div class="plans">
+   <article><svg><use href="#dish"/></svg><h3>Başlangıç</h3><p>Günlük servisi yönetmek için.</p><ul><li>QR menü ve ürün yönetimi</li><li>Masalar, siparişler ve adisyon</li><li>Personel ve temel satış raporları</li></ul><a class="offer" href="#iletisim" data-offer="Başlangıç" aria-label="Başlangıç paketi için teklif iste">Teklif iste <svg><use href="#right"/></svg></a></article>
+   <article><svg><use href="#box"/></svg><h3>Profesyonel</h3><p>Malzeme tüketimini izlemek için.</p><ul><li>Başlangıç paketindeki her şey</li><li>Stok ve reçete yönetimi</li><li>Ürün maliyeti takibi</li></ul><a class="offer" href="#iletisim" data-offer="Profesyonel" aria-label="Profesyonel paketi için teklif iste">Teklif iste <svg><use href="#right"/></svg></a></article>
+   <article><svg><use href="#chart"/></svg><small>14 gün ücretsiz</small><h3>Premium</h3><p>Satış kararlarını veriye dayandırmak için.</p><ul><li>Profesyonel paketindeki her şey</li><li>Akıllı satış analizi</li><li>Ürün satış performansı</li></ul><a class="offer" href="#iletisim" data-offer="Premium" aria-label="Premium paketi için teklif iste">Teklif iste <svg><use href="#right"/></svg></a></article>
+  </div>
+  <div class="trial"><p><b>Doğrulanmış hesabın var mı?</b>İşletmeni kurduğunda denemen başlar. Kart bilgisi gerekmez.</p><a class="btn dark" href="kurulum.html">İşletmeni kur <svg><use href="#right"/></svg></a></div>
+ </section>
+ <section class="wrap section faq" id="sss">
+  <div><p class="eyebrow">SIK SORULANLAR</p><h2>Aklında kalanlar</h2></div>
+  <div>
+   <details><summary>Hesabım yoksa nasıl deneyebilirim?</summary><p><a href="yonetim-demo.html" target="_blank" rel="noopener">Örnek paneli</a> giriş yapmadan kullanabilirsin. Demo değişiklikleri yalnızca tarayıcına kaydedilir. Kendi işletmeni kurmak için <a href="#iletisim">deneme hesabı isteyebilirsin</a>.</p></details>
+   <details><summary>Deneme süresi bitince ne olur?</summary><p>Kurulum günü 14 günlük sürenin ilk günüdür. Son gün Türkiye saatiyle gece yarısında deneme biter. Abonelik yenilenene kadar menü ve panel erişimi kapanır. Otomatik ödeme alınmaz.</p></details>
+   <details><summary>Paket fiyatlarını nasıl öğrenebilirim?</summary><p>İlgilendiğin pakette “Teklif iste” bağlantısını kullanarak e-postayla fiyat sorabilirsin. Kurulum sırasında ücret alınmaz.</p></details>
+   <details><summary>Menü açılınca hemen sipariş gelir mi?</summary><p>Yeni işletmelerde sipariş alımı kapalı başlar. Önce örnek ürünleri ve fiyatları düzenle, masalarını ekle. Hazır olduğunda sipariş alımını panelden aç.</p></details>
+   <details><summary>Misafirlerin uygulama indirmesi gerekir mi?</summary><p>Hayır. Misafirler masadaki QR kodu telefonlarının kamerasıyla okutup menüyü tarayıcıda açabilir.</p></details>
+  </div>
+ </section>
+<section class="contact" id="iletisim"><div class="wrap">
+  <div><p class="eyebrow">İLETİŞİM</p><h2>İşletmende dene.</h2>
+  <p>Deneme hesabı için işletmenin adını ve türünü e-postayla ilet. Hesabın doğrulandıktan sonra kurulumu başlatabilirsin.</p></div>
+  <div class="contact-actions"><a class="btn hot" href="#iletisim" data-trial>Deneme hesabı iste <svg><use href="#right"/></svg></a>
+   <div class="mail"><a data-email></a><button id="copy-email" aria-label="E-posta adresini kopyala" title="Adresi kopyala" hidden><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg></button></div>
+   <small id="copy-note" role="status"></small>
+  </div>
+ </div></section>
+</main>
+<footer><div class="wrap"><a class="logo" href="#bas"><img data-mark alt="" width="36" height="30"><span data-brand>İşletme yönetimi</span></a><a href="yonetim.html" data-login>Panel girişi</a><a href="kurulum.html">İşletme kurulumu</a><a href="#bas">Başa dön ↑</a></div></footer>
+<dialog id="login" aria-labelledby="login-title">
+ <button id="close" type="button" aria-label="Kapat">×</button>
+ <h2 id="login-title">Panel girişi</h2>
+ <p>İşletmenin menü bağlantısında <b>isletme=</b> sonrasında yazan adı gir.</p>
+ <form id="lookup">
+  <label>İşletme bağlantı adı<input required id="slug" minlength="3" maxlength="40" placeholder="ornek-kafe" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <button class="btn dark">Panele git <svg><use href="#right"/></svg></button>
+ </form>
+ <a href="kurulum.html">Bağlantı adımı bilmiyorum</a>
+ <a href="yonetim.html">Ana işletme girişi</a>
+</dialog>
+</body></html>
