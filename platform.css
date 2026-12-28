@@ -25,3 +25,37 @@
 #venues .venue-item>p,#venue-create>p{margin:10px 0 16px}
 #venues .venue-head>div{flex:1 1 165px}
 #venues .venue-toolbar input{flex:1}
+#venues .license-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.license-metrics>div{background:var(--card);padding:18px;border:1px solid var(--line);border-radius:15px;display:grid;gap:6px;align-content:start}
+.license-metrics>div:nth-child(2){background:linear-gradient(135deg,#1a3433,#192127);border-color:#29564b}
+.license-metrics b{font-size:clamp(20px,2vw,29px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.license-metrics>div:nth-child(2) b{color:#84e4be}
+#venues .license-metrics span,#license-dialog small{font-size:13px;color:var(--muted)}
+#venues #ledger{padding:15px 20px;margin-bottom:12px}
+#ledger summary{cursor:pointer;color:var(--gold);font-weight:650}
+#ledger[open] summary{margin-bottom:16px}
+#ledger .ledger-head,#ledger-lines>div,#license-dialog header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#ledger-lines>div{padding:12px 0;border-top:1px solid var(--line)}
+#ledger-lines>div>span{flex:1 1 150px}
+#ledger-lines small{display:block}
+#venues .venue-toolbar select{flex:0 0 auto;width:auto;max-width:100%}
+#venues .venue-toolbar input{margin-right:auto;min-width:0}
+#venues .venue-pill.soon{background:#453827;color:#ffd284}
+#venues .venue-item .license-line{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:16px 0 0}
+.license-line b{font-weight:650;color:var(--gold)}
+#venues .venue-item .license-actions{margin:14px 0;border-top:1px solid var(--line);padding-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+#venues .license-actions button{flex:0 1 auto;white-space:normal}
+#license-dialog{width:min(500px,calc(100% - 22px));padding:clamp(15px,4vw,25px);max-height:92dvh}
+#license-dialog header>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#license-dialog header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+#license-dialog fieldset{display:grid;gap:13px;min-width:0;margin:18px 0;border:none;padding:0}
+#license-dialog .trial-row{display:flex;gap:9px;align-items:center;color:var(--text)}
+#license-dialog p{color:var(--muted);font-size:14px;line-height:1.55}
+#license-dialog .date-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(172px,100%),1fr));gap:10px}
+#license-dialog label,#license-dialog input,#license-dialog select{min-width:0;max-width:100%}
+#license-dialog #license-error{color:var(--red);margin-bottom:10px}
+#license-dialog #license-save{width:100%}
+#license-summary{color:var(--gold);padding:12px 16px;border-radius:12px;background:var(--card);margin-bottom:18px}
+#venues .venue-toolbar{flex-wrap:wrap}
+@media(max-width:960px){#venues .license-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.license-metrics>div{padding:13px}}
+@media(max-width:620px){#venues .venue-toolbar input{flex:1 0 100%;max-width:100%}#venues .venue-toolbar select{flex:1 1 100px;min-width:0}#venues .license-actions button{flex:1 1 120px}#venues .license-metrics small{font-size:12px}#venues .license-metrics b{font-size:19px}}
