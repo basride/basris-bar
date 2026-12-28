@@ -15,6 +15,8 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  const active=x=>['trial','paid','root'].includes(x.state),soon=x=>!x.original&&active(x)&&x.remaining<=7;
  const address=(slug,file='./')=>{const url=new URL(file,location.href);if(slug!=='basris-bar')url.searchParams.set('isletme',slug);return url.href};
  let items=[],receipts=[],busy=false,rev=0,allowed=false,today='',editing=null,period='',level=BB.tenant?1:3;
+ const historyPanel=window.setupCustomerHistory?.({$,rpc,epoch,E,canView:()=>allowed&&!BB.tenant,plans,methods,labels,date,money});
+ if(!historyPanel)$('ch-sample').parentElement.hidden=true;
  const finance=window.setupFinance?.({$,rpc,epoch,canView:()=>allowed&&!BB.tenant,getDay:()=>today,plans,money,date,E});
  if(!finance)$('fin-open').hidden=true;
  const info=(s,bad=false)=>{msg.textContent=s;msg.classList.toggle('bad',bad)};
@@ -236,7 +238,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
     (x.contact?'<p>'+E(x.category)+' · '+E(x.contact)+'</p>':'')+
     '<div class="license-line"><b>'+plans[x.plan]+'</b><small>'+details+'</small></div>'+
     '<p>'+(!active(x)?'Menü ve panel erişimi kapalı.':x.orders?'Sipariş alımı açık':'Sipariş alımı kapalı')+'</p>'+
-    requestLabel(x)+(x.original?'':'<div class="license-actions">'+(!switching(x)&&x.active&&x.state!=='scheduled'?'<button class="primary" data-edit="renew">Tahsil et ve uzat</button>':'')+ (pending(x)?'':'<button data-edit="save">'+(x.state==='expired'?'Aboneliği yenile':'Aboneliği düzenle')+'</button><button data-edit="receipt">Tahsilat gir</button>')+'<button data-toggle class="'+(x.active?'venue-stop':'primary')+'">'+(x.active?'Askıya al':'Etkinleştir')+'</button></div>')+
+    requestLabel(x)+(x.original?'':'<div class="license-actions">'+(historyPanel?'<button type="button" data-history>Detay ve geçmiş</button>':'')+(!switching(x)&&x.active&&x.state!=='scheduled'?'<button class="primary" data-edit="renew">Tahsil et ve uzat</button>':'')+ (pending(x)?'':'<button data-edit="save">'+(x.state==='expired'?'Aboneliği yenile':'Aboneliği düzenle')+'</button><button data-edit="receipt">Tahsilat gir</button>')+'<button data-toggle class="'+(x.active?'venue-stop':'primary')+'">'+(x.active?'Askıya al':'Etkinleştir')+'</button></div>')+
     (buttons?'<div class="venue-actions">'+buttons+'</div>':'')+'</article>';
   }).join('')||'<p class="muted">Aramanızla eşleşen işletme yok.</p>';
  }
@@ -256,7 +258,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  }
  $('renewal-pending-count').onclick=()=>{filter.value='requests';search.value='';renderCards();filter.focus();filter.scrollIntoView({block:'center'})};
  function reset(){
-  finance?.reset();
+  historyPanel?.reset();finance?.reset();
   resetInbox();
   lastPlan=null;sending=false;reqPanel.hidden=true;$('request-note').textContent=$('rq-explain').textContent=$('rq-state').textContent='';$('renewal-pending-count').hidden=$('rq-badge').hidden=true;$('renewal-pending-count').textContent=$('rq-badge').textContent='';
   if(cycle.open)cycle.close();clearCycle();cycleForm.reset();
@@ -424,6 +426,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  list.onclick=async e=>{
   const b=e.target.closest('button');if(!b||busy)return;
   const x=items.find(i=>i.slug===b.closest('article').dataset.slug);if(!x)return;
+  if(!x.original&&b.hasAttribute('data-history'))return historyPanel?.open(x);
   if(b.hasAttribute('data-copy')){
    const url=address(x.slug,links[+b.dataset.copy][1]),ep=epoch();
    try{await navigator.clipboard.writeText(url);if(ep===epoch())info(x.name+' bağlantısı kopyalandı.')}catch{if(ep===epoch())info(url)}

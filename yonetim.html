@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://patyfnlzohfciaiwsyts.supabase.co/storage/v1/object/public/bb-menu/; connect-src 'self' https://patyfnlzohfciaiwsyts.supabase.co; frame-src https://open.spotify.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><script src="venue-start.js?v=28"></script><title>Basri’s Bar · Yönetim Paneli</title><link rel="icon" href="img/logo-k.webp"><link rel="stylesheet" href="admin-v15.css?v=15"><link rel="stylesheet" href="admin-v16.css?v=17"><link rel="stylesheet" href="admin-v18.css"><link rel="stylesheet" href="admin-v19.css"><link rel="stylesheet" href="staff-v19plus.css"><link rel="stylesheet" href="analytics-v20.css"><link rel="stylesheet" href="campaign-admin-v21.css"><link rel="stylesheet" href="recovery-v23.css"><link rel="stylesheet" href="catalog-v25.css?v=26"><link rel="stylesheet" href="brand.css?v=27"><link rel="stylesheet" href="platform.css?v=216"></head>
+<html lang="tr"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://patyfnlzohfciaiwsyts.supabase.co/storage/v1/object/public/bb-menu/; connect-src 'self' https://patyfnlzohfciaiwsyts.supabase.co; frame-src https://open.spotify.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><script src="venue-start.js?v=28"></script><title>Basri’s Bar · Yönetim Paneli</title><link rel="icon" href="img/logo-k.webp"><link rel="stylesheet" href="admin-v15.css?v=15"><link rel="stylesheet" href="admin-v16.css?v=17"><link rel="stylesheet" href="admin-v18.css"><link rel="stylesheet" href="admin-v19.css"><link rel="stylesheet" href="staff-v19plus.css"><link rel="stylesheet" href="analytics-v20.css"><link rel="stylesheet" href="campaign-admin-v21.css"><link rel="stylesheet" href="recovery-v23.css"><link rel="stylesheet" href="catalog-v25.css?v=26"><link rel="stylesheet" href="brand.css?v=27"><link rel="stylesheet" href="platform.css?v=217"></head>
 <body>
 <section id="login" class="login-view"><div class="login-art"><img src="img/cephe.webp" alt=""><div class="login-identity"><img src="img/logo-k.webp" alt=""><span>BASRI’S BAR</span></div></div><div class="login-side"><div class="login-card"><img class="login-logo" src="img/logo-k.webp" alt="Basri’s Bar"><h1>Yönetici girişi</h1><p class="muted">Siparişleri, masaları ve menüyü tek yerden yönet.</p><form id="login-form"><label>E-posta<input id="email" type="email" autocomplete="username" required></label><label>Şifre<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Giriş yap</button></form><p id="login-msg" role="status"></p><a href="kurulum.html" id="setup-link" hidden>İlk kez mi giriş yapıyorsun? İşletmeni kur →</a><a href="personel.html" class="staff-login-link">Personel girişi →</a><a href="./" class="back-link">← Dijital menüye dön</a></div></div></section>
 <div id="dashboard" class="shell" hidden>
@@ -34,6 +34,7 @@
   <p>Önce <a href="https://supabase.com/dashboard/project/patyfnlzohfciaiwsyts/auth/users" target="_blank" rel="noopener">Supabase Kullanıcıları ↗</a> üzerinden yönetici için ayrı bir hesap oluştur. E-posta doğrulanmış ve hesap başka bir işletmeyle ilişkilendirilmemiş olmalı.</p>
  </form>
  <button id="renewal-pending-count" type="button" hidden></button>
+ <div class="ch-intro"><p>Müşteri kartındaki “Detay ve geçmiş” ile abonelikleri ve tahsilatları incele.</p><button type="button" id="ch-sample">Örnek müşteriyi gör</button></div>
  <div class="venue-toolbar"><input id="venue-search" type="search" aria-label="İşletme ara" placeholder="İşletme, e-posta veya bağlantı ara"><select id="venue-filter" aria-label="Abonelik durumu"><option value="">Tüm durumlar</option><option value="requests">Bekleyen talepler</option><option value="paid">Aktif abonelik</option><option value="trial">Deneme</option><option value="soon">7 gün içinde bitecek</option><option value="expired">Süresi doldu</option><option value="scheduled">Başlamadı</option><option value="suspended">Askıda</option></select><button id="venue-refresh" type="button">Yenile ↻</button></div>
  <p role="status" id="venue-msg"></p><div id="venue-list"></div>
 </section>
@@ -302,6 +303,23 @@
  <div class="bill-dialog-actions"><button type="button" id="staff-cancel">Vazgeç</button><button class="primary" type="submit">Yetkileri kaydet</button></div><p id="staff-form-error" class="bill-error" role="status"></p></form>
 </dialog>
 
+<dialog id="customer-history" aria-labelledby="ch-title">
+ <header><div><small id="ch-mode"></small><h2 id="ch-title">Müşteri detayı</h2></div>
+ <button id="ch-close" type="button" aria-label="Müşteri detayını kapat">✕</button></header>
+ <div class="ch-body">
+ <p id="ch-identity"></p>
+ <div id="ch-summary"></div>
+ <div class="ch-controls">
+ <h3>İşlem geçmişi</h3>
+ <select id="ch-filter" aria-label="İşlem türü"><option value="all">Tüm işlemler</option><option value="payment">Tahsilatlar</option><option value="plan">Paket ve abonelik</option><option value="request">Talepler</option><option value="access">Erişim</option></select>
+ <button type="button" id="ch-refresh">Yenile</button>
+ </div>
+ <p id="ch-note" role="status"></p>
+ <ol id="ch-events"></ol>
+ <div id="ch-pages" hidden><button type="button" id="ch-prev">← Önceki</button><span id="ch-page"></span><button type="button" id="ch-next">Sonraki →</button></div>
+ <p id="ch-help">Kayıt saatleri Türkiye saatidir. İptal edilen tahsilatlar toplama dahil edilmez. Talep sonuçları, işletmenin saklanan son 50 bildiriminden alınır.</p>
+ </div>
+</dialog>
 <dialog id="fin" aria-labelledby="fin-title">
  <header><div><small>SÜPER YÖNETİCİ</small><h2 id="fin-title">Finans ve gelir</h2></div><button id="fin-close" type="button" aria-label="Finans panelini kapat">✕</button></header>
  <div class="fin-body">
@@ -383,5 +401,5 @@
   <button class="primary" id="license-save" type="submit">Kaydet</button>
  </form>
 </dialog>
-<script src="icerik.js?v=14"></script><script src="backend.js?v=28"></script><script src="brand.js?v=28"></script><script src="qr.js?v=15"></script><script src="recovery-v23.js?v=25"></script><script src="catalog-v25.js?v=27"></script><script src="admin-brand.js?v=27"></script><script src="finans.js?v=216"></script><script src="platform.js?v=216"></script><script src="yonetim.js?v=29"></script>
+<script src="icerik.js?v=14"></script><script src="backend.js?v=28"></script><script src="brand.js?v=28"></script><script src="qr.js?v=15"></script><script src="recovery-v23.js?v=25"></script><script src="catalog-v25.js?v=27"></script><script src="admin-brand.js?v=27"></script><script src="finans.js?v=216"></script><script src="musteri.js?v=217"></script><script src="platform.js?v=217"></script><script src="yonetim.js?v=29"></script>
 </body></html>
