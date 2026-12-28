@@ -15,6 +15,14 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  const active=x=>['trial','paid','root'].includes(x.state),soon=x=>!x.original&&active(x)&&x.remaining<=7;
  const address=(slug,file='./')=>{const url=new URL(file,location.href);if(slug!=='basris-bar')url.searchParams.set('isletme',slug);return url.href};
  let items=[],receipts=[],busy=false,rev=0,allowed=false,today='',editing=null,period='',level=BB.tenant?1:3;
+ const sales=window.setupSales?.({$,rpc,epoch,E,plans,money,date,canView:()=>allowed&&!BB.tenant,
+  prepare:business=>{
+   if(!allowed||busy||BB.tenant)return false;
+   const fields=form.elements;
+   if((fields.business.value||fields.slug.value||fields.email.value)&&!confirm('Yeni işletme formundaki taslak değiştirilsin mi?'))return false;
+   form.reset();fields.business.value=business;form.hidden=false;$('venue-new').textContent='Formu kapat';form.oninput();
+   return true;
+  }});
  const support=window.setupSupport?.({$,rpc,epoch,E});
  const historyPanel=window.setupCustomerHistory?.({$,rpc,epoch,E,canView:()=>allowed&&!BB.tenant,plans,methods,labels,date,money});
  if(!historyPanel)$('ch-sample').parentElement.hidden=true;
@@ -260,7 +268,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  }
  $('renewal-pending-count').onclick=()=>{filter.value='requests';search.value='';renderCards();filter.focus();filter.scrollIntoView({block:'center'})};
  function reset(){
-  support?.reset();
+  sales?.reset();support?.reset();
   historyPanel?.reset();finance?.reset();
   resetInbox();
   lastPlan=null;sending=false;reqPanel.hidden=true;$('request-note').textContent=$('rq-explain').textContent=$('rq-state').textContent='';$('renewal-pending-count').hidden=$('rq-badge').hidden=true;$('renewal-pending-count').textContent=$('rq-badge').textContent='';
@@ -277,7 +285,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    const r=await rpc('bb_subscriptions',{op,data:{...(period?{month:period}:{}),...data}});
    if(ep!==epoch()||seq!==rev)return;
    if(!Array.isArray(r?.items)||!r.items.some(x=>x.original)||!Array.isArray(r.receipts)||!r.today)throw Error('ACCESS');
-   items=r.items;allowed=true;nav.hidden=false;receipts=r.receipts;today=r.today;period=r.month;
+   items=r.items;allowed=true;nav.hidden=false;$('sales-link').hidden=!sales;receipts=r.receipts;today=r.today;period=r.month;
    if(op==='create'){form.reset();form.hidden=true;$('venue-new').textContent='+ İşletme ekle';search.value=filter.value=''}
    if(op==='receipt'||op==='renew')$('ledger').open=true;
    if(dialog.open)dialog.close();
