@@ -39,11 +39,12 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  }
  function renderCards(){
   const q=fold(search.value.trim()),f=filter.value;
-  list.innerHTML=items.filter(x=>fold([x.name,x.email,x.slug,plans[x.plan]].join(' ')).includes(q)&&(!f||(f==='soon'?soon(x):x.state===f))).map(x=>{
+  list.innerHTML=items.filter(x=>fold([x.name,x.email,x.slug,x.contact,x.category,plans[x.plan]].join(' ')).includes(q)&&(!f||(f==='soon'?soon(x):x.state===f))).map(x=>{
    const badge=labels[x.state]+(soon(x)?' · '+(x.remaining===1?'Son gün':x.remaining+' gün'):'');
    const buttons=active(x)?links.map(([name,file],i)=>'<div><a href="'+E(address(x.slug,file))+'" target="_blank" rel="noopener">'+name+' ↗</a><button type="button" data-copy="'+i+'" aria-label="'+name+' bağlantısını kopyala">Kopyala</button></div>').join(''):'';
    const details=x.original?'Süresiz':date(x.starts)+' – '+date(x.ends)+' · '+(x.trial?'Ücretsiz':money(x.fee)+' / ay');
    return '<article class="card venue-item" data-slug="'+E(x.slug)+'"><div class="venue-head"><div><h2>'+E(x.name)+'</h2><small>'+E(x.email)+' · '+E(x.slug)+'</small></div><span class="venue-pill '+(soon(x)?'soon':active(x)?'on':'')+'">'+badge+'</span></div>'+
+    (x.contact?'<p>'+E(x.category)+' · '+E(x.contact)+'</p>':'')+
     '<div class="license-line"><b>'+plans[x.plan]+'</b><small>'+details+'</small></div>'+
     '<p>'+(!active(x)?'Menü ve panel erişimi kapalı.':x.orders?'Sipariş alımı açık':'Sipariş alımı kapalı')+'</p>'+
     (x.original?'':'<div class="license-actions"><button data-edit="save">'+(x.state==='expired'?'Aboneliği yenile':'Aboneliği düzenle')+'</button><button data-edit="receipt">Tahsilat gir</button><button data-toggle class="'+(x.active?'venue-stop':'primary')+'">'+(x.active?'Askıya al':'Etkinleştir')+'</button></div>')+
@@ -142,6 +143,13 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
   else if(!x.original&&b.hasAttribute('data-toggle')&&confirm(x.name+(x.active?' için menü, yönetim, personel ve sipariş erişimi durdurulsun mu? Kayıtlar korunur.':' yeniden etkinleştirilsin mi? Abonelik geçerliyse önceki sipariş ayarı kullanılacak.'))){
    run(x.active?'suspend':'activate',{slug:x.slug,revision:x.revision});
   }
+ };
+ $('setup-link').hidden=!!BB.tenant;
+ $('setup-copy').onclick=async()=>{
+  if(!allowed||BB.tenant)return;
+  const url=new URL('kurulum.html',location.href).href,ep=epoch();
+  try{await navigator.clipboard.writeText(url);if(ep===epoch())info('Kurulum bağlantısı kopyalandı.')}
+  catch{if(ep===epoch())info(url)}
  };
  lockTabs();
  return {reset,canOpen,probe:()=>BB.tenant?myPlan():run('list',{},true),load:()=>run()};
