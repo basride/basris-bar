@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://patyfnlzohfciaiwsyts.supabase.co/storage/v1/object/public/bb-menu/; connect-src 'self' https://patyfnlzohfciaiwsyts.supabase.co; frame-src https://open.spotify.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Basri’s Bar · Yönetim Paneli</title><link rel="icon" href="img/logo-k.webp"><link rel="stylesheet" href="admin-v15.css?v=15"><link rel="stylesheet" href="admin-v16.css?v=17"><link rel="stylesheet" href="admin-v18.css"><link rel="stylesheet" href="admin-v19.css"><link rel="stylesheet" href="staff-v19plus.css"><link rel="stylesheet" href="analytics-v20.css"><link rel="stylesheet" href="campaign-admin-v21.css"><link rel="stylesheet" href="recovery-v23.css"><link rel="stylesheet" href="catalog-v25.css?v=26"></head>
+<html lang="tr"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://patyfnlzohfciaiwsyts.supabase.co/storage/v1/object/public/bb-menu/; connect-src 'self' https://patyfnlzohfciaiwsyts.supabase.co; frame-src https://open.spotify.com; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Basri’s Bar · Yönetim Paneli</title><link rel="icon" href="img/logo-k.webp"><link rel="stylesheet" href="admin-v15.css?v=15"><link rel="stylesheet" href="admin-v16.css?v=17"><link rel="stylesheet" href="admin-v18.css"><link rel="stylesheet" href="admin-v19.css"><link rel="stylesheet" href="staff-v19plus.css"><link rel="stylesheet" href="analytics-v20.css"><link rel="stylesheet" href="campaign-admin-v21.css"><link rel="stylesheet" href="recovery-v23.css"><link rel="stylesheet" href="catalog-v25.css?v=26"><link rel="stylesheet" href="brand.css?v=27"></head>
 <body>
 <section id="login" class="login-view"><div class="login-art"><img src="img/cephe.webp" alt=""><div class="login-identity"><img src="img/logo-k.webp" alt=""><span>BASRI’S BAR</span></div></div><div class="login-side"><div class="login-card"><img class="login-logo" src="img/logo-k.webp" alt="Basri’s Bar"><h1>Yönetici girişi</h1><p class="muted">Siparişleri, masaları ve menüyü tek yerden yönet.</p><form id="login-form"><label>E-posta<input id="email" type="email" autocomplete="username" required></label><label>Şifre<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Giriş yap</button></form><p id="login-msg" role="status"></p><a href="personel.html" class="staff-login-link">Personel girişi →</a><a href="./" class="back-link">← Dijital menüye dön</a></div></div></section>
 <div id="dashboard" class="shell" hidden>
@@ -176,7 +176,53 @@
   <div class="bk-actions"><button id="bk-cancel">Vazgeç</button><button id="bk-apply" class="primary">Ayarları geri yükle</button></div>
  </dialog>
 </section>
-<section id="settings" class="tab" hidden><div class="section-heading"><div><h1>İşletme ayarları</h1><p class="muted">Çalışma saatleri, Happy Hour ve canlı sipariş.</p></div></div><form id="settings-form" class="card settings-card"><div class="setting-toggle"><div><h2>Canlı sipariş sistemi</h2><p class="muted">Yalnızca aktif masa bağlantılarından sipariş kabul edilir.</p></div><label class="switch"><input type="checkbox" name="orders_enabled" aria-label="Canlı siparişleri aç"><span></span></label></div><h2>Çalışma saatleri</h2><div class="fields"><label>Açılış<input name="opening" type="time" required></label><label>Kapanış<input name="closing" type="time" required></label><label>Mutfak son sipariş<input name="kitchen_cutoff" type="time" required></label><label>Bar son sipariş<input name="bar_cutoff" type="time" required></label></div><h2>Happy Hour & fiyatlar</h2><div class="fields"><label>Happy Hour başlangıç<input name="happy_start" type="time" required></label><label>Happy Hour bitiş<input name="happy_end" type="time" required></label><label>İndirim (%)<input name="happy_rate" type="number" min="0" max="100" required></label><label>Alkolsüz kokteyl (₺)<input name="virgin_price" type="number" min="1" max="100000" required></label></div><button class="primary" type="submit">Ayarları kaydet</button></form></section>
+<section id="settings" class="tab" hidden><div class="section-heading"><div><h1>İşletme ayarları</h1><p class="muted">Menü görünümünü ve sipariş ayarlarını ayrı ayrı kaydedebilirsiniz.</p></div></div><div class="settings-pick" role="group" aria-label="Ayar türü"><button type="button" aria-controls="settings-form" aria-pressed="true">Saatler ve sipariş</button><button type="button" aria-controls="identity" aria-pressed="false">İşletme profili</button></div>
+<form hidden id="identity" class="card">
+ <header><div><h2>İşletme profili</h2><p class="muted">Yayımlanan bilgileri menüye giren herkes görebilir.</p></div><button type="button" id="brand-reload">Yenile</button></header>
+ <fieldset disabled id="brand-fields">
+ <div class="identity-grid">
+ <div class="identity-inputs">
+ <h3>Marka ve logo</h3>
+ <label>İşletme adı<input name="name" required maxlength="48" autocomplete="organization"></label>
+ <label>Slogan<input name="slogan" maxlength="80"></label>
+ <div class="logo-actions"><label>Logo yükle<input id="brand-file" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" id="brand-clear">Logoyu kaldır</button></div>
+ <small>En fazla 8 MB JPG, PNG veya WebP. Kare görsel önerilir. Logosu olmayan yeni işletmeler için baş harfler kullanılır.</small>
+ <h3>Tema</h3><div id="brand-themes"></div>
+ <label class="accent-line">Vurgu rengi <input name="accent" type="color"><output id="brand-code"></output></label>
+ </div>
+ <div class="brand-preview"><p>Menü önizlemesi</p><div id="brand-sample">
+ <div class="sample-bar"><img alt=""><b></b></div>
+ <div class="sample-main"><strong></strong><span></span><div><i></i><div><b></b><small></small></div></div><em>Sepet</em></div></div>
+ <small>Önizleme kapak rengini, başlığı ve düğmeyi gösterir. Ürünlerin kendi renkleri korunur.</small></div>
+ </div>
+ <details open><summary>İletişim ve sosyal medya</summary>
+ <div class="profile-grid">
+ <label class="wide">Adres ve yol tarifi<input name="address" maxlength="180" autocomplete="street-address"></label>
+ <label>Telefon<input name="phone" type="tel" maxlength="23" placeholder="+90 5XX XXX XX XX"></label>
+ <label>WhatsApp sipariş numarası<input name="whatsapp" type="tel" maxlength="23" placeholder="+90 5XX XXX XX XX"></label>
+ <small class="wide">Ülke koduyla girin. WhatsApp alanı boşsa WhatsApp üzerinden sipariş ve rezervasyon kapanır. Masa QR siparişleri ayrı yönetilir.</small>
+ <label>Instagram<input name="instagram" maxlength="41" placeholder="@kullanici"></label>
+ <label>Facebook<input name="facebook" maxlength="41" placeholder="Sayfa adı"></label>
+ <label>TikTok<input name="tiktok" maxlength="41" placeholder="@kullanici"></label>
+ <small>Yalnızca kullanıcı adını yazın. Boş bıraktığınız bağlantılar gösterilmez.</small>
+ </div></details>
+ <details open><summary>Menü içeriği</summary>
+ <div class="profile-grid">
+ <label>Menü başlığı<input name="menuTitle" required maxlength="36"></label>
+ <label>Atıştırmalık başlığı<input name="snackTitle" required maxlength="36"></label>
+ <label class="wide">Sepet ve menü alt notu<input name="notice" maxlength="160"></label>
+ <label class="wide">Hikâye başlığı<input name="storyTitle" maxlength="70"></label>
+ <label class="wide">Hikâye metni<textarea name="storyText" rows="3" maxlength="600"></textarea></label>
+ </div>
+ <h3>Görünür bölümler</h3>
+ <div class="profile-grid" id="brand-switches"></div>
+ <small>Etkinlikler, Wi-Fi ve sık sorulan sorular mevcut örnek içerikleri kullanır. Yayımlamadan önce uygun olmayan bölümleri kapatın.</small>
+ </details>
+ </fieldset>
+ <div class="identity-foot"><button type="button" id="brand-revert" disabled>Değişiklikleri geri al</button><button class="primary" id="brand-save" disabled>Profili yayımla</button></div>
+ <p role="status" id="brand-status">Profil yükleniyor…</p>
+</form>
+<form id="settings-form" class="card settings-card"><div class="setting-toggle"><div><h2>Canlı sipariş sistemi</h2><p class="muted">Yalnızca aktif masa bağlantılarından sipariş kabul edilir.</p></div><label class="switch"><input type="checkbox" name="orders_enabled" aria-label="Canlı siparişleri aç"><span></span></label></div><h2>Çalışma saatleri</h2><div class="fields"><label>Açılış<input name="opening" type="time" required></label><label>Kapanış<input name="closing" type="time" required></label><label>Mutfak son sipariş<input name="kitchen_cutoff" type="time" required></label><label>Bar son sipariş<input name="bar_cutoff" type="time" required></label></div><h2>Happy Hour & fiyatlar</h2><div class="fields"><label>Happy Hour başlangıç<input name="happy_start" type="time" required></label><label>Happy Hour bitiş<input name="happy_end" type="time" required></label><label>İndirim (%)<input name="happy_rate" type="number" min="0" max="100" required></label><label>Alkolsüz kokteyl (₺)<input name="virgin_price" type="number" min="1" max="100000" required></label></div><button class="primary" type="submit">Ayarları kaydet</button></form></section>
 </main></div></div>
 <dialog id="qr-dialog" aria-labelledby="qr-title"><header class="card-head"><h2 id="qr-title">Masa QR kodu</h2><button id="qr-close" type="button" aria-label="Kapat">×</button></header><canvas id="qr-canvas" width="780" height="980" role="img" aria-label="Masa menüsü için QR kodu"></canvas><p class="muted">Bu kodu yalnızca ilgili masada bulundurun. Bağlantı yenilenirse eski QR kod geçersiz olur.</p><div class="qr-actions"><button id="qr-download" class="primary">PNG indir ↓</button><button id="qr-print">Yazdır</button></div></dialog>
 <dialog id="payment-dialog" class="bill-dialog" aria-labelledby="payment-title"><div class="card-head"><div><h2 id="payment-title">Ödeme kaydet</h2><p class="muted" id="payment-context"></p></div><button type="button" data-close-bill="payment-dialog" aria-label="Kapat">×</button></div><form id="payment-form"><div class="bill-amount"><span>Kalan hesap</span><strong id="payment-due"></strong></div><div id="split-controls" hidden><label>Kalan kişi sayısı<input id="split-count" type="number" min="2" max="99" value="2" step="1"></label><button type="button" id="split-calc">Eşit payı hesapla</button><p class="muted" id="split-hint">Kalan hesabı kişi sayısına böler. Kuruş farkı son ödemede kapanır.</p></div><label>Alınan tutar (₺)<input id="payment-amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label><label>Ödeme yöntemi<select id="payment-method"><option value="cash">Nakit</option><option value="card">Kart (POS)</option></select></label><p class="muted">Bu işlem yalnızca alınmış bir ödemenin kaydıdır; müşteriden çevrim içi para çekmez. Kaydetmeden önce tutarı kontrol edin.</p><div class="bill-dialog-actions"><button type="button" data-close-bill="payment-dialog">Vazgeç</button><button class="primary" type="submit" id="payment-save">Ödemeyi kaydet</button></div><p id="payment-error" class="bill-error" role="status"></p></form></dialog>
@@ -215,5 +261,5 @@
  <div class="bill-dialog-actions"><button type="button" id="staff-cancel">Vazgeç</button><button class="primary" type="submit">Yetkileri kaydet</button></div><p id="staff-form-error" class="bill-error" role="status"></p></form>
 </dialog>
 
-<script src="icerik.js?v=14"></script><script src="backend.js?v=26"></script><script src="qr.js?v=15"></script><script src="recovery-v23.js?v=25"></script><script src="catalog-v25.js?v=26"></script><script src="yonetim.js?v=26"></script>
+<script src="icerik.js?v=14"></script><script src="backend.js?v=26"></script><script src="brand.js?v=27"></script><script src="qr.js?v=15"></script><script src="recovery-v23.js?v=25"></script><script src="catalog-v25.js?v=27"></script><script src="admin-brand.js?v=27"></script><script src="yonetim.js?v=27"></script>
 </body></html>

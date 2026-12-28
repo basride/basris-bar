@@ -66,7 +66,7 @@ const icsIndir=(ad,aciklama,yil,ay,gun,saatStr,id)=>{
   const fmt=d=>`${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
   const esc=t=>String(t).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
   const enc=new TextEncoder(),fold=line=>{let a='',s='';for(const c of line){if(enc.encode(s+c).length>75){a+=s+'\r\n';s=' '}s+=c}return a+s};
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Basris Bar//Digital Menu//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',`UID:basris-bar-${id}-${fmt(d1)}@basride.github.io`,`DTSTAMP:${fmt(new Date())}`,`DTSTART:${fmt(d1)}`,`DTEND:${fmt(d2)}`,`SUMMARY:${esc(ad)}`,`DESCRIPTION:${esc(aciklama)}`,`LOCATION:${esc(S.adres||'Basri’s Bar')}`,'END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Digital Menu//Events//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',`UID:basris-bar-${id}-${fmt(d1)}@basride.github.io`,`DTSTAMP:${fmt(new Date())}`,`DTSTART:${fmt(d1)}`,`DTEND:${fmt(d2)}`,`SUMMARY:${esc(ad)}`,`DESCRIPTION:${esc(aciklama)}`,`LOCATION:${esc(S.adres||S.marka)}`,'END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));a.download=`${ad.toLowerCase().replace(/\s+/g,'-')}.ics`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
 let onceEtkinlik='';function etkinlikYaz(){const b=TRS(),anahtar=[b.y,b.a,b.g,...S.etkinlikler.map(e=>e[0]===b.h&&b.m>dk(e[1])+60)].join();if(anahtar===onceEtkinlik)return;onceEtkinlik=anahtar;$('.el').innerHTML=S.etkinlikler.map((e,j)=>{let f=(e[0]-b.h+7)%7;if(!f&&b.m>dk(e[1])+60)f=7;return[f,e,j]}).sort((a,c)=>a[0]-c[0]).map(([f,e,j])=>{const t=new Date(Date.UTC(b.y,b.a-1,b.g+f)),y=t.getUTCFullYear(),g=t.getUTCDate(),a=t.getUTCMonth();return`<article style="--c:${e[4]}"><div class="tr"><b>${g}</b><span>${AY[a]}</span></div><div><small>${f?GN[e[0]]:kac(T('Bugün'))}, ${nk(e[1])}</small><h3>${kac(e[2])}</h3><p>${kac(e[3])}</p><div class="etk-butonlar"><a class="dg" target="_blank" rel="noopener" href="${wa(`Merhaba, ${g} ${AT[a]} ${GT[e[0]]} saat ${e[1].replace(':','.')} ${SO.etkinlikler[j][2]} etkinliği için yer ayırtmak istiyorum. Kişi sayısı: `)}">${kac(T('Yer ayırt'))}</a><button type="button" class="dg bos" data-ics="${j}" data-y="${y}" data-a="${a}" data-g="${g}">${kac(T('Takvime ekle'))}</button></div></div></article>`}).join('')}
@@ -137,7 +137,7 @@ async function hikayePaylas(u, btn) {
     ctx.fillStyle = '#ffffffcc';
     ctx.font = '600 34px "DM Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(T('BASRI’S BAR • ŞU AN'), W / 2, 170);
+    ctx.fillText(S.marka.toLocaleUpperCase('tr')+(LANG==='en'?' • NOW':' • ŞU AN'), W / 2, 170);
 
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = 3;
@@ -168,13 +168,13 @@ async function hikayePaylas(u, btn) {
 
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     ctx.font = '500 32px "DM Sans", sans-serif';
-    ctx.fillText(masa ? T('Masa {}’den selamlar!').replace('{}',masa) : '@basrisbar', W / 2, 1760);
+    ctx.fillText(masa ? T('Masa {}’den selamlar!').replace('{}',masa) : (BBBrand.instagram?'@'+BBBrand.instagram:S.marka), W / 2, 1760);
 
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
     const file = new File([blob], `basris-bar-${u.ad.toLowerCase().replace(/\s+/g, '-')}.png`, { type: 'image/png' });
 
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: u.ad, text: T('Basri’s Bar’da şu an: {}').replace('{}',u.ad) });
+      await navigator.share({ files: [file], title: u.ad, text: S.marka+' · '+u.ad });
     } else {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
