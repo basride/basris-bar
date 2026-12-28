@@ -67,3 +67,19 @@
 #venues .setup-note div{flex:1 1 325px}
 #venues .setup-note p{margin:5px 0 0}
 #venues .setup-note button{white-space:normal;color:var(--gold)}
+#venues .renew-guide{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:14px;background:linear-gradient(120deg,#16302c,#1c202a)}
+#venues .renew-guide>div{flex:1 1 300px}
+#venues .renew-guide p{margin:4px 0 0}
+#venues #renew-test{color:#92ebca;border-color:#335753;background:#1a3934}
+#license-dialog #renew-fields{margin:0;gap:12px}
+#renew-preview{background:#132e2a;border:1px solid #28554c;border-radius:14px;padding:15px;color:#90e8c2}
+#renew-preview small,#renew-preview strong{display:block}
+#renew-preview small{font-size:12px;letter-spacing:.06em}
+#renew-preview strong{font-size:25px;line-height:1.35}
+#license-dialog #renew-preview p{margin:7px 0;color:#cddecf}
+#renew-received{height:20px;width:20px;min-height:0;flex:none;accent-color:var(--gold)}
+#my-receipts{padding:14px 18px;margin-bottom:18px}
+#my-receipts summary{color:var(--gold);cursor:pointer;font-weight:650}
+#my-receipts p,#my-receipts small{color:var(--muted)}
+#my-receipts-list>div{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+#my-receipts a{display:inline-block;margin-top:12px;color:var(--gold)}
