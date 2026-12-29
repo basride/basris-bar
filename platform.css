@@ -356,3 +356,35 @@
 #sales-status{margin:0 18px 16px;position:sticky;bottom:8px;background:#353028}
 @media(max-width:740px){.sl-split,.sl-grid{grid-template-columns:minmax(0,1fr)}.sl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#sales-content{padding:14px;gap:13px}#sales-box header{padding:13px 15px}#sales-content :is(input,select,textarea){font-size:16px}#sales-content button{padding:9px 10px}.sl-stats,.sl-fields{gap:8px}.sl-stats strong{font-size:1.08rem}#sales-find select{flex-basis:125px}}
 @media(max-width:450px){.sl-fields{grid-template-columns:minmax(0,1fr)}.sl-grid button .sl-line{gap:6px}.sl-actions{gap:6px}.sl-actions button{flex:1}#sales-find input{flex-basis:100%}}
+
+/* Teklif hazırlama */
+#quote-box{width:min(856px,calc(100% - 22px));max-height:94vh;max-height:94dvh;padding:0;overscroll-behavior:contain;overflow-wrap:anywhere}
+#quote-box [hidden]{display:none!important}
+#quote-box header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line);padding:15px 22px}
+#quote-mode{letter-spacing:.13em;color:var(--gold);font-size:.72rem;font-weight:800;text-transform:uppercase}
+#quote-title{margin:0;font-size:1.35rem}
+#quote-exit{font-size:1.4rem;padding:2px 12px}
+#quote-content{padding:20px 22px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+#quote-content h3{margin:0;font-size:1.18rem}
+.qt-split,.qt-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.qt-pair{grid-template-columns:minmax(85px,1fr) minmax(150px,1.5fr);gap:10px}
+#qt-form,#qt-form label{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#qt-form label{font-size:.83rem;gap:4px;color:var(--muted)}
+#qt-form :is(input,select){min-width:0;width:100%;max-width:100%;padding:9px;font-size:1rem;background:var(--bg);border:1px solid var(--line);border-radius:9px;color:var(--text)}
+#qt-preview{border:1px solid #36534b;border-radius:15px;overflow:hidden;background:#162324}
+.qt-hero{display:grid;gap:5px;background:linear-gradient(125deg,#234037,#1a302d);padding:18px}
+.qt-hero b{font-size:clamp(1.45rem,4vw,2.1rem);line-height:1.3;color:var(--green)}
+.qt-hero :is(small,span){font-size:.8rem;color:#c4d9d3;font-weight:400}
+.qt-prices{display:grid;gap:10px;padding:17px;font-size:.88rem}
+#quote-content .qt-tip{font-size:.8rem;color:var(--muted);margin:8px 0 0}
+#qt-compare table{width:100%;border-spacing:0;table-layout:fixed;color:var(--text)}
+#qt-compare caption{text-align:left;font-size:1rem;font-weight:700;padding-bottom:8px}
+#qt-compare :is(th,td){font-size:.86rem;text-align:center;padding:7px 3px;border-bottom:1px solid var(--line);white-space:normal;overflow-wrap:anywhere}
+#qt-compare th:first-child{width:43%;text-align:left;font-weight:400}
+#qt-compare .qt-sel{color:var(--green);background:#66d6a311;font-weight:700}
+.qt-access{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.qt-buttons{display:flex;gap:7px;flex-wrap:wrap}
+.qt-buttons button{font-size:.85rem;white-space:normal;flex:auto;padding:10px}
+#qt-msg,.qt-invalid{color:var(--gold);font-size:.9rem;margin:0;padding:14px;background:#f0bf6a0f;border-radius:10px}
+@media(max-width:675px){.qt-split{grid-template-columns:minmax(0,1fr);gap:13px}#quote-content,#quote-box header{padding:14px}#quote-content{gap:12px}.qt-buttons{display:grid;grid-template-columns:1fr 1fr}.qt-buttons button:last-child:nth-child(odd){grid-column:1/-1}#qt-compare :is(td,th){font-size:.79rem}#qt-compare th:first-child{width:36%}.qt-hero,.qt-prices{padding:13px}.qt-hero b{font-size:1.6rem}}
+@media(max-width:520px){#qt-compare thead th:not(:first-child){writing-mode:vertical-rl;transform:rotate(180deg);vertical-align:middle;height:95px;padding:5px}#qt-compare th:first-child{width:50%}.qt-pair{gap:6px}}

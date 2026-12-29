@@ -1,6 +1,7 @@
 'use strict';
 window.setupSales=({$,rpc,epoch,E,plans,money,date,canView,prepare})=>{
  const box=$('sales-box'),root=$('sales-content'),status=$('sales-status');
+ const quote=window.setupQuote?.({$,E,plans,date,canView});
  const stages={new:'Yeni',contact:'Görüşülüyor',demo:'Demo',offer:'Teklif verildi',won:'Kazanıldı',lost:'Kaybedildi'};
  const filters={all:'Tüm aşamalar',active:'Açık adaylar',due:'Takip zamanı gelenler',...stages};
  const kinds={note:'Not',call:'Telefon',meeting:'Toplantı',email:'E-posta',visit:'Ziyaret'};
@@ -19,7 +20,7 @@ window.setupSales=({$,rpc,epoch,E,plans,money,date,canView,prepare})=>{
   root.innerHTML=(demo?'<div class="sl-line sl-demo"><span>Örnek veriler · Değişiklikler kaydedilmez.</span>'+btn('live','Gerçek listeye dön')+'</div>':'')+html;
  }
  function clear(){
-  seq++;busy=dirty=false;record=demo=null;today='';params=initial();root.inert=false;root.replaceChildren();tell();
+  quote?.reset();seq++;busy=dirty=false;record=demo=null;today='';params=initial();root.inert=false;root.replaceChildren();tell();
  }
  function reset(){
   $('sales-link').hidden=true;if(box.open)box.close();clear();
@@ -113,7 +114,7 @@ window.setupSales=({$,rpc,epoch,E,plans,money,date,canView,prepare})=>{
  function edit(doc){
   const x=record=doc?.lead||{id:crypto.randomUUID(),revision:0,business:'',contact:'',plan:'',stage:'new'};
   const won=x.stage==='won'&&!demo;
-  render('<div class="sl-line">'+btn('list','‹ Adaylar')+'<strong>'+E(x.business||'Yeni aday')+'</strong></div>'+
+  render('<div class="sl-line">'+btn('list','‹ Adaylar')+'<strong>'+E(x.business||'Yeni aday')+'</strong>'+(quote?btn('quote','Teklif hazırla','sl-gold'):'')+'</div>'+
    '<div class="sl-split"><form id="sales-edit" autocomplete="off"><div class="sl-fields">'+
     '<label>İşletme adı<input required name="business" minlength="2" maxlength="48" value="'+E(x.business)+'"></label>'+
     '<label>İletişim (isteğe bağlı)<input name="contact" maxlength="160" placeholder="Telefon veya e-posta" value="'+E(x.contact)+'"></label>'+
@@ -161,6 +162,19 @@ window.setupSales=({$,rpc,epoch,E,plans,money,date,canView,prepare})=>{
    case 'more':call('view',{id:record.id,before:Number(b.dataset.before)},r=>events(r.history,true));break;
    case 'sample':sample();break;
    case 'live':if(leave()){demo=null;params=initial();root.replaceChildren();record=null;dirty=false;list()}break;
+   case 'quote':{
+    const form=$('sales-edit'),el=form.elements;
+    const business=el.business.value.trim();
+    if(business.length<2){tell('Önce işletme adını girin.');el.business.focus();return}
+    quote.open({business,plan:el.plan.value,amount:el.amount.value,today,sample:!!demo},(plan,net,line)=>{
+     if(!canView()||!box.open||!form.isConnected)return false;
+     const notes=[el.note.value.trim(),line].filter(Boolean).join('\n');
+     if(notes.length>el.note.maxLength)return false;
+     el.plan.value=plan;el.amount.value=net;el.note.value=notes;
+     dirty=true;tell('Paket, net tutar ve teklif özeti karta aktarıldı. Kalıcı olması için kartı kaydedin.');
+     return true;
+    });break;
+   }
    case 'prepare':
     if(demo||record?.stage!=='won')return;
     if(dirty)return tell('Önce değişiklikleri kaydedin.');
