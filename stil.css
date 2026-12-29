@@ -393,3 +393,7 @@ html{scroll-padding-top:calc(var(--ust-y) + 10px)}
 @media(prefers-reduced-motion:reduce){.sepet[open],.sepet::backdrop,.cart-alert,#sepet-bildirim{animation:none!important}}
 
 .live-order-tip{font-size:.83rem;line-height:1.45;color:#6b625c;margin:.45rem 0}.live-order-link{display:block;font-size:.85rem;text-align:center;padding:.65rem;color:inherit;text-decoration:underline}.live-order-link[hidden]{display:none}#onay[aria-disabled=true]{opacity:.65;cursor:not-allowed}
+
+/* yuvarlak logo üst çubuktan aşağı sarkar: durum yazısı ve menü düğmesi logonun sağından başlar */
+@media(min-width:621px){.logolu .isletme-satiri{padding-left:calc(var(--yan) + 110px)}}
+@media(min-width:621px) and (max-width:1020px),(min-width:621px) and (max-height:760px){.logolu .isletme-satiri{padding-left:calc(var(--yan) + 78px)}}
