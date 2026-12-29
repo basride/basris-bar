@@ -7,6 +7,8 @@
   color:'#f85b2a',
   mark:'M1 31 10 7a5 5 0 0 1 9 0l3 8 3-8a5 5 0 0 1 9 0l9 24H33l-4-12-4.4 12h-5.2L15 19l-4 12Z'
  });
+ window.MasavyaBrand=brand;
+ if(document.currentScript?.hasAttribute('data-identity-only'))return;
  const mail='mailto:'+brand.email;
  for(const a of document.querySelectorAll('[data-email]')){
   a.href=mail;a.textContent=brand.email;
