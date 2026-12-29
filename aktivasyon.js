@@ -65,10 +65,62 @@ window.setupOnboarding=({$,rpc,epoch,E,plans,money,date,errors,address,canView,r
    if(confirm(x.name+' için '+email+' hesabına yönetici yetkisi verilip 14 günlük deneme başlatılsın mı?\n'+address(slug)))load('create',{code:x.code,slug,email});
   };
  }
+ // Müşteri takibi
+ let hub=false;
+ const hubSample=()=>({today:'2026-12-29',sales:{leads:24,won:8,lost:4,due:3,pipeline:8200,linked:6,paid:4,quotes:15,accepted:7,declined:3},
+  items:[{slug:'liman',name:'Liman Bistro',age:22,state:'trial',plan:'premium',remaining:2,ends:'2026-12-30',first:'2026-12-09',last:'2026-12-21',activity:'2026-12-26',idle:8,prior:35,week:0,days:0,now:0,served:0,waiting:1,log:[]},
+   {slug:'ada',name:'Ada Kahve',age:45,state:'paid',plan:'pro',remaining:28,ends:'2027-01-25',first:'2026-11-15',last:'2026-12-29',activity:'2026-12-29',idle:0,prior:80,week:98,days:7,now:12,served:23200,waiting:0,log:[]}]});
+ const pct=(n,d)=>d?'%'+Math.round(n*100/d):'—';
+ function assess(x){
+  const alerts=[],due=x.log[0]?.due,live=['trial','paid'].includes(x.state);
+  if(due&&due<=doc.today)alerts.push('Takip · '+date(due));
+  if(x.waiting)alerts.push(x.waiting+' destek talebi bekliyor');
+  if(x.state==='expired')alerts.push('Süre doldu');
+  if(live&&x.remaining<=3)alerts.push(period(x));
+  if(live&&!x.first&&x.age>=3)alerts.push('İlk sipariş bekleniyor');
+  if(live&&x.idle>=7)alerts.push(x.idle+' gündür sipariş yok');
+  const drop=x.age>=14&&x.prior>=5&&x.week*2<=x.prior;
+  if(live&&drop)alerts.push('Siparişler en az %50 azaldı');
+  const score=!live||x.age<14||!x.first?null:Math.max(0,100-(x.idle>=7?55:x.idle>=3?25:0)-(drop?30:0)-(x.days<3?15:0));
+  const label=score===null?(!live?'Pasif':x.first?'Veri birikiyor':'İlk sipariş yok'):score<50?'Riskli':score<80?'İzle':'Sağlıklı';
+  return {alerts,score,label};
+ }
+ function hubView(){
+  const s=doc.sales,x=doc.items.find(t=>t.slug===selected),fmt=d=>d?date(d):'—';
+  if(x){
+   const a=assess(x),last=x.log[0];
+   body.innerHTML=button('back','← Liste')+'<section class="ob-row"><h3>'+E(x.name)+'</h3><p>'+E(x.slug)+' · '+E(plans[x.plan])+' · '+E(period(x))+'</p><b>'+a.label+' · '+(a.score??'—')+'/100</b><p class="ob-warn">'+E(a.alerts.join(' · '))+'</p>'+
+    '<p>İlk sipariş · '+fmt(x.first)+'<br>Son sipariş · '+fmt(x.last)+'<br>Son sipariş veya personel işlemi · '+fmt(x.activity)+'</p><p>Bugün '+x.now+' sipariş. Son 7 tam günde '+x.week+' sipariş, '+x.days+' aktif gün. Önceki hafta '+x.prior+' sipariş.</p><b>Servis tutarı · '+money(x.served)+'</b><p>Son 7 tam günde açılıp servis edilen siparişler.</p></section>'+
+    '<form id="gr-form" class="ob-row"><b>Takip planı</b><label>Görüşme notu<textarea required maxlength="480" rows="3" style="width:100%;min-width:0;resize:vertical"></textarea></label><label>Sonraki takip<input type="date" min="'+doc.today+'" value="'+(last?.due>=doc.today?last.due:'')+'"></label><p>Boş tarih mevcut hatırlatmayı kapatır. Notu sadece platform sahibi görür.</p><button class="primary">Kaydet</button></form><h3>Son 5 kayıt</h3>'+
+    (x.log.map(t=>'<div class="ob-row"><small>'+fmt(t.date)+(t.due?' · Takip '+date(t.due):'')+'</small>'+E(t.note)+'</div>').join('')||'<p>Henüz not yok.</p>');
+   $('gr-form').onsubmit=e=>{
+    e.preventDefault();if(busy||!canView())return;
+    const [n,d]=e.target.elements,value=n.value.trim(),due=d.value||null;
+    if(!value){n.focus();return}
+    const rev=last?.rev||0;
+    if(!example)return load('save',{slug:x.slug,rev,note:value,due});
+    x.log=[{rev:rev+1,note:value,date:doc.today,due},...x.log].slice(0,5);render();
+   };
+   return;
+  }
+  const rows=doc.items.map(t=>({...t,...assess(t)})).sort((a,b)=>b.alerts.length-a.alerts.length||(a.score??101)-(b.score??101));
+  const match=(t,id)=>id==='all'||(id==='alerts'&&t.alerts.length)||(id==='risk'&&t.score!==null&&t.score<80)||(id==='first'&&!t.first);
+  body.innerHTML='<div class="ob-grid">'+[['all','İşletme'],['alerts','Hatırlatma'],['risk','İzle / riskli'],['first','İlk sipariş yok']].map(([id,label])=>'<button data-ob="filter" data-key="'+id+'" aria-pressed="'+(filter===id)+'"><b>'+rows.filter(t=>match(t,id)).length+'</b>'+label+'</button>').join('')+'</div>'+
+   '<details class="ob-row"><summary><strong>Satış dönüşümü · '+pct(s.won,s.won+s.lost)+'</strong></summary><p>Tüm dönem · '+s.leads+' aday, '+s.won+' kazanıldı, '+s.lost+' kaybedildi. Oran kapanan adaylar üzerinden hesaplanır.</p><p>Açık teklif tutarı · '+money(s.pipeline)+'</p><p>'+s.quotes+' dijital teklif · '+s.accepted+' kabul, '+s.declined+' ret. Yanıtlar içinde kabul oranı '+pct(s.accepted,s.accepted+s.declined)+'.</p><p>Teklife bağlı '+s.linked+' işletmeden '+s.paid+' tanesinde eşleştirme sonrası geçerli tahsilat var · '+pct(s.paid,s.linked)+'</p></details>'+
+   (s.due?'<p class="ob-warn">Takip tarihi gelen satış adayı · '+s.due+'</p>':'')+
+   (example?'':button('sales','Satış takibini aç'))+'<h3>İşletmeler · '+date(doc.today)+'</h3><input id="gr-search" placeholder="İşletme ara" aria-label="İşletme ara" value="'+E(query)+'"><div id="ob-list"></div>'+
+   '<details><summary>Puan nasıl hesaplanıyor?</summary><p>Aktif abonelik veya denemede, ilk siparişten ve 14 günlük işletme geçmişinden sonra 100 puanla başlanır. 3–6 gün sipariş alınmadıysa 25, 7 gün ve üzerinde 55 puan düşülür. Son 7 tam günde 3 günden az sipariş varsa 15, önceki 7 günde en az 5 sipariş varken hacim en az yarıya düştüyse 30 puan düşülür. İptaller sayılmaz. 50 altı riskli, 50–79 izle, 80 ve üzeri sağlıklı. Puan abonelik iptali olasılığını göstermez.</p></details>';
+  function list(){
+   $('ob-list').innerHTML=rows.filter(t=>match(t,filter)&&(t.name+' '+t.slug).toLocaleLowerCase('tr').includes(query.trim().toLocaleLowerCase('tr'))).map(t=>
+    '<button class="ob-row" data-ob="detail" data-key="'+E(t.slug)+'"><span class="ob-line"><strong>'+E(t.name)+'</strong><span class="sl-chip '+(t.score>=80?'won':t.score===null?'':'offer')+'">'+t.label+(t.score===null?'':' · '+t.score)+'</span></span><small>7 gün · '+t.week+' sipariş · '+t.days+' aktif gün</small><small>Önceki hafta · '+t.prior+' sipariş</small><small class="ob-warn">'+E(t.alerts.join(' · '))+'</small>'+(t.log[0]?.due>doc.today?'<small>Takip · '+date(t.log[0].due)+'</small>':'')+'</button>').join('')||'<p>Bu listede işletme yok.</p>';
+  }
+  $('gr-search').oninput=e=>{query=e.target.value;list()};list();
+ }
  function status(s=''){msg.textContent=s;msg.hidden=!s}
  function render(){
   mode.textContent=example?'Gerçek verilere dön':'Örnekle dene';note.hidden=!example;reload.hidden=example;
   note.textContent=example?'Örnek ekran · Değişiklikler kaydedilmez.':'';
+  if(hub){hubView();box.scrollTop=0;return}
   const x=doc.items.find(i=>i.slug===selected),q=doc.offers.find(i=>i.code===offer);
   if(x)detail(x);else if(q)setup(q);else{selected=offer='';dashboard()}
   box.scrollTop=0;
@@ -78,22 +130,23 @@ window.setupOnboarding=({$,rpc,epoch,E,plans,money,date,errors,address,canView,r
   if(!canView()||busy||example||!box.open)return;
   const seq=++generation,ep=epoch();lock(true);status(op==='list'?'Kontrol ediliyor…':'Kaydediliyor…');
   try{
-   const result=await rpc('bb_onboarding',{op,data});
+   const result=await rpc(hub?'bb_customer_insights':'bb_onboarding',{op,data});
    if(seq!==generation||ep!==epoch()||!canView()||!box.open)return;
-   if(!Array.isArray(result?.items)||!Array.isArray(result.offers)||!result.today)throw Error('INVALID');
+   if(!Array.isArray(result?.items)||(hub?!result.sales:!Array.isArray(result.offers))||!result.today)throw Error('INVALID');
    doc=result;
    if(op==='create'||op==='link'){selected=data.slug;offer='';filter='all';query=''}
-   status(({create:'İşletme açıldı. 14 günlük deneme başladı.',link:'Teklif bağlandı. Abonelik değişmedi.',review:'Menü kontrolü kaydedildi.',undo:'Menü onayı geri alındı.'})[op]);
+   status(({save:'Takip kaydedildi.',create:'İşletme açıldı. 14 günlük deneme başladı.',link:'Teklif bağlandı. Abonelik değişmedi.',review:'Menü kontrolü kaydedildi.',undo:'Menü onayı geri alındı.'})[op]);
    render();if(op==='create')refresh();
   }catch(e){
    if(seq!==generation||ep!==epoch())return;
    if(e.message==='FORBIDDEN'){reset();return}
-   status(mistakes[e.message]||errors[e.message]||'İşlem doğrulanamadı. Tekrar denemeden önce yenile.');box.scrollTop=0;
+   status(({FOLLOW_STALE:'Kayıt değişti. Notunu kopyalayıp yenile.',FOLLOW_INVALID:'Not ve tarihi kontrol et. En fazla 730 gün sonrasını seçebilirsin.'})[e.message]||mistakes[e.message]||errors[e.message]||'İşlem doğrulanamadı. Tekrar denemeden önce yenile.');box.scrollTop=0;
   }finally{if(seq===generation)lock(false)}
  }
  body.onclick=e=>{
   const b=e.target.closest('button[data-ob]');if(!b||busy||!canView()||!doc)return;
   const {ob,key}=b.dataset;status();
+  if(ob==='sales'&&hub&&!example){box.close();$('sales-open').click();return}
   if(ob==='filter'){filter=key;query=''}
   if(ob==='back')selected=offer='';
   if(ob==='detail')selected=key;
@@ -114,9 +167,11 @@ window.setupOnboarding=({$,rpc,epoch,E,plans,money,date,errors,address,canView,r
  };
  function clear(){generation++;doc=null;example=false;selected=offer=query='';filter='all';status();lock(false);body.replaceChildren();note.hidden=true;reload.hidden=false;mode.textContent='Örnekle dene'}
  function reset(){clear();$('ob-link').hidden=true;if(box.open)box.close()}
- mode.onclick=()=>{if(busy||!canView())return;const demo=!example;clear();if(demo){example=true;doc=sample();render()}else load()};
+ mode.onclick=()=>{if(busy||!canView())return;const demo=!example;clear();if(demo){example=true;doc=hub?hubSample():sample();render()}else load()};
  reload.onclick=()=>load();
- $('ob-open').onclick=()=>{if(!canView()||box.open)return;clear();box.showModal();load()};
+ function show(track){if(!canView()||box.open)return;clear();hub=track;$('ob-title').textContent=hub?'Müşteri takibi':'Kurulum merkezi';box.showModal();load()}
+ $('ob-open').onclick=()=>show(false);
+ if($('gr-open'))$('gr-open').onclick=()=>show(true);
  $('ob-close').onclick=()=>{clear();box.close()};
  box.onclose=()=>{if(!box.open)clear()};
  return {reset};
