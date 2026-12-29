@@ -375,7 +375,7 @@ $('staff-add').before(btn('Vardiya planı',()=>schedule('shift')));
 $('split-calc').before(btn('Payları birlikte kaydet · 2–12 kişi',split));
 return ()=>{seq++;planSeq++;busy=false;order=[];d.close();d.innerHTML=''}
 })();
-function localLogout(){epoch++;rehearsal?.reset();clearService();clearOps();clearSafety();platform.reset();catalog.reset();identity.reset();recovery?.clear();refreshTokenPromise=null;refreshing=null;historySeq++;reportSeq++;resetInventory();resetStaffAdmin();resetAnalytics();resetPromo();session=null;clearInterval(poll);poll=null;seen=null;seenRequests=null;requests=[];lastRequestSig='';resolving.clear();stationTickets=[];stationOK=false;stationClock=0;stationSig='';stationBusy.clear();seenLate=null;setPrepFocus(false);soundEnabled=false;$('sound').setAttribute('aria-pressed','false');$('sound').querySelector('span').textContent='Sesi aç';$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';if($('qr-dialog').open)$('qr-dialog').close();lastOrderSig='';lastTableSig='';bills=null;selectedTable=null;billDetail=null;billDetailSeq++;billDetailKey='';billListKey='';paymentContext=null;transferContext=null;billBusy=false;for(const id of ['payment-dialog','transfer-dialog','closed-dialog'])if($(id).open)$(id).close();orders=[];tables=[];products=[];summary=null;report=null;settings=null;qrTable=null;const canvas=$('qr-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);for(const id of ['metrics','recent-list','order-list','history-list','table-list','floor-list','bill-metrics','bill-panel','closed-bills','closed-detail','request-list','prep-board','prep-metrics','report-metrics','top-products','product-list','payment-context','transfer-context','transfer-target'])$(id)?.replaceChildren();document.title=BBBrand.name+' · Yönetim Paneli'}
+function localLogout(){epoch++;rehearsal?.reset();clearService();clearOps();clearSafety();platform.reset();catalog.reset();identity.reset();recovery?.clear();refreshTokenPromise=null;refreshing=null;historySeq++;reportSeq++;resetInventory();resetStaffAdmin();resetAnalytics();resetPromo();session=null;clearInterval(poll);poll=null;seen=null;seenRequests=null;requests=[];lastRequestSig='';resolving.clear();stationTickets=[];stationOK=false;stationClock=0;stationSig='';stationBusy.clear();seenLate=null;setPrepFocus(false);soundEnabled=false;$('sound').setAttribute('aria-pressed','false');$('sound').querySelector('span').textContent='Sesi aç';$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';if($('qr-dialog').open)$('qr-dialog').close();lastOrderSig='';lastTableSig='';bills=null;selectedTable=null;billDetail=null;billDetailSeq++;billDetailKey='';billListKey='';paymentContext=null;transferContext=null;billBusy=false;for(const id of ['payment-dialog','transfer-dialog','closed-dialog'])if($(id).open)$(id).close();orders=[];tables=[];products=[];summary=null;report=null;settings=null;qrTable=null;const canvas=$('qr-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);for(const id of ['overview-chart','metrics','recent-list','order-list','history-list','table-list','floor-list','bill-metrics','bill-panel','closed-bills','closed-detail','request-list','prep-board','prep-metrics','report-metrics','top-products','product-list','payment-context','transfer-context','transfer-target'])$(id)?.replaceChildren();document.title=BBBrand.name+' · Yönetim Paneli'}
 $('logout').onclick=async()=>{const token=session?.access_token;localLogout();$('login-msg').textContent='Çıkış yapıldı.';if(token)try{await B.request('/auth/v1/logout?scope=local',{method:'POST',auth:token})}catch{}};
 $('login-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter||e.target.querySelector('button'),my=++epoch;b.disabled=true;$('login-msg').textContent='Doğrulanıyor…';try{const a=await B.login($('email').value.trim(),$('password').value);if(my!==epoch)return;setSession(a);$('password').value='';if(await B.rpc('bb_is_admin',{},session.access_token)!==true)throw Error('Bu hesap yönetici olarak yetkilendirilmemiş.');if(my!==epoch)return;if(!B.tenant)platform.probe();$('login').hidden=true;$('dashboard').hidden=false;$('login-msg').textContent='';if(['#bar','#mutfak','#hazirlik'].includes(location.hash)){stationMode=location.hash==='#bar'?'bar':location.hash==='#mutfak'?'kitchen':'all';go('prep')}else go('overview');connection('Bağlanıyor','wait');await refreshAll(false);if(my===epoch&&session)poll=setInterval(()=>{if((!document.hidden||soundEnabled)&&session)refreshLive()},10000)}catch(e){if(my===epoch){localLogout();$('login-msg').textContent='Giriş yapılamadı. '+friendly(e)}}finally{b.disabled=false}};
 async function refreshSettingsProducts(){const my=epoch;const [p,s]=await Promise.all([rpc('bb_admin_catalog',{op:'list',data:{}}),api('bb_settings?id=eq.1&select=*')]);if(my!==epoch)return;products=p.products;settings=s[0];catalog.load(p);renderSettings();renderLivePill();invLast=0;if(tab==='campaigns'&&promoData)renderPromo()}
@@ -467,10 +467,49 @@ $('closed-bills').onclick=async e=>{const b=e.target.closest('[data-closed]');if
 document.querySelectorAll('[data-close-bill]').forEach(b=>b.onclick=()=>{if(!billBusy)$(b.dataset.closeBill).close()});
 for(const id of ['payment-dialog','transfer-dialog'])$(id).addEventListener('cancel',e=>{if(billBusy)e.preventDefault()});
 
-function chart(target,data){const rows=data?.daily||[];const values=rows.map(x=>Number(x.total)||0),vmax=Math.max(0,...values),step=vmax===0?250:Math.pow(10,Math.floor(Math.log10(vmax/4)))*Math.ceil(vmax/4/Math.pow(10,Math.floor(Math.log10(vmax/4)))),max=step*4;
- const axis=[max,step*3,step*2,step,0].map(x=>'<span>'+num(x)+'</span>').join('');
- const total=values.reduce((a,b)=>a+b,0),count=rows.reduce((a,b)=>a+Number(b.count),0);
- $(target).innerHTML='<div class="chart-summary"><strong>'+money(total)+'</strong><span>'+num(count)+' servis</span></div><div class="chart-scroll '+(rows.length>12?'chart-dense':'')+'"><div class="chart-wrap"><div class="axis" aria-hidden="true">'+axis+'</div><div class="chart-main"><div class="bars" role="img" aria-label="'+E(rows.map(x=>fmtDay(x.day)+': '+money(x.total)).join(', '))+'">'+rows.map(x=>'<div class="bar-col" title="'+E(fmtDay(x.day)+' • '+money(x.total)+' • '+x.count+' sipariş')+'"><span class="bar '+(!+x.total?'zero':'')+'" style="height:'+Math.max(0,Number(x.total)/max*100)+'%"></span></div>').join('')+'</div><div class="chart-labels">'+rows.map((x,i)=>'<span>'+((rows.length>12&&i%3!==0&&i!==rows.length-1)?'':fmtDay(x.day))+'</span>').join('')+'</div></div></div></div>'
+function chart(target,data){
+ const el=$(target),rows=data?.daily||[];
+ if(!rows.length){el.innerHTML='<p class="muted">Bu dönem için günlük veri yok.</p>';delete el.dataset.signature;return}
+ const sig=JSON.stringify(rows);
+ if(el.dataset.signature===sig&&el.childElementCount)return;
+ el.dataset.signature=sig;
+ const before=el.querySelector('.mv-days')?.value;
+ let selected=rows.findIndex(r=>r.day===before);
+ if(selected<0)selected=rows.length-1;
+ let mode=el.querySelector('[data-plot="count"][aria-pressed=true]')?'count':'total';
+ const total=rows.reduce((s,r)=>s+Number(r.total||0),0),count=rows.reduce((s,r)=>s+Number(r.count||0),0);
+ const full=x=>x.split('-').reverse().join('.');
+ el.innerHTML='<div class="mv-plot-tabs"><button type="button" data-plot="total">Tutar</button><button type="button" data-plot="count">Sipariş adedi</button></div>'+
+  '<div class="chart-summary"><strong>'+billMoney(total)+'</strong><span>'+num(count)+' servis</span></div>'+
+  '<div class="mv-plot"></div><div class="mv-inspect"><select class="mv-days" aria-label="Grafikte günü seç">'+rows.map(r=>'<option value="'+E(r.day)+'">'+E(full(r.day))+'</option>').join('')+'</select><div aria-live="polite"></div></div>';
+ const days=el.querySelector('.mv-days'),plot=el.querySelector('.mv-plot');
+ function choose(i,reveal=false){
+  selected=i;days.selectedIndex=i;const x=rows[i];
+  el.querySelector('.mv-inspect div').textContent=billMoney(x.total)+' · '+num(x.count)+' servis'+(+x.count?' · Ort. '+billMoney(x.total/x.count):'');
+  const bars=plot.querySelectorAll('.bar-col');
+  bars.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  if(reveal){const b=bars[i],scroller=plot.querySelector('.chart-scroll');scroller.scrollLeft+=b.getBoundingClientRect().left-scroller.getBoundingClientRect().left-scroller.clientWidth/2}
+ }
+ function render(){
+  const values=rows.map(x=>Number(x[mode])||0),peak=Math.max(0,...values);
+  const scale=Math.pow(10,Math.floor(Math.log10(peak/4||1)));
+  const step=Math.max(1,Math.ceil(peak/4/scale)*scale);
+  const axis=[4,3,2,1,0].map(n=>'<span>'+num(n*step)+'</span>').join('');
+  el.querySelectorAll('[data-plot]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.plot===mode)));
+  plot.innerHTML='<div class="chart-scroll"><div class="chart-wrap" style="min-width:'+Math.max(204,rows.length*37+52)+'px"><div class="axis" aria-hidden="true">'+axis+'</div><div class="chart-main"><div class="bars">'+rows.map((r,i)=>{
+   const hint=E(full(r.day)+' · '+billMoney(r.total)+' · '+num(r.count)+' servis');
+   return '<button type="button" class="bar-col" data-day="'+i+'" title="'+hint+'" aria-label="'+hint+'"><span class="bar '+(values[i]?'':'zero')+'" style="height:'+values[i]/(4*step)*100+'%"></span></button>'
+  }).join('')+'</div><div class="chart-labels">'+rows.map(r=>'<span>'+E(fmtDay(r.day))+'</span>').join('')+'</div></div></div></div>'+
+   '<p class="mv-peak">'+(peak?'En yüksek '+(mode==='total'?'tutar':'adet')+' · '+E(full(rows[values.indexOf(peak)].day))+' · '+(mode==='total'?billMoney(peak):num(peak)+' servis'):'Bu dönemde servis yok.')+'</p>';
+  choose(selected,true)
+ }
+ days.onchange=()=>choose(days.selectedIndex,true);
+ el.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.plot){mode=b.dataset.plot;render()}
+  if(b.dataset.day!==undefined)choose(+b.dataset.day);
+ };
+ render()
 }
 // v1.7: requests follow the active bill, including table transfers.
 function requestName(k){return k==='bill'?'Hesap istiyor':'Garson çağırıyor'}
