@@ -28,7 +28,7 @@ window.setupQuote=({$,E,plans,date,canView})=>{
   if(!Number.isSafeInteger(cents)||cents<0||cents>9999999999||!Number.isInteger(bp)||bp<0||bp>10000)return null;
   const cut=Math.floor((cents*bp+5000)/10000),net=cents-cut;
   const plan=f.plan.value;
-  return {...active,plan,label:plans[plan],until:f.until.value,tax:taxes[f.tax.value],
+  return {...active,cents,bp,taxKey:f.tax.value,plan,label:plans[plan],until:f.until.value,tax:taxes[f.tax.value],
    base:fmt(cents),discount:percent(bp),saving:fmt(cut),total:fmt(net),net:(net/100).toFixed(2)};
  }
  function preview(){
@@ -44,10 +44,10 @@ window.setupQuote=({$,E,plans,date,canView})=>{
    features.map(([name,min])=>'<tr><th scope="row">'+name+'</th>'+levels.map((k,i)=>'<td class="'+(p===k?'qt-sel':'')+'"><span aria-hidden="true">'+(i>=min?'✓':'—')+'</span><span class="qt-access">'+(i>=min?'Dahil':'Dahil değil')+'</span></td>').join('')+'</tr>').join('')+'</tbody></table>';
   for(const b of root.querySelectorAll('[data-qt]'))b.disabled=!q||(b.dataset.qt==='file'||b.dataset.qt==='pdf')&&!pdf;
  }
- function open({business,plan,amount,today,sample},callback){
+ function open({business,plan,amount,today,sample,issue},callback){
   if(!canView()||box.open)return;
   const until=new Date(+day(today)+ttl*86400000).toISOString().slice(0,10);
-  active={business,today,sample,code:'T-'+crypto.randomUUID().slice(0,8).toUpperCase()};apply=callback;
+  active={business,today,sample,issue,code:'T-'+crypto.randomUUID().slice(0,8).toUpperCase()};apply=callback;
   $('quote-mode').textContent=brand.name+(sample?' · ÖRNEK TEKLİF':' · SATIŞ');
   root.innerHTML='<h3>'+E(business)+'</h3><div class="qt-split"><div><form id="qt-form" autocomplete="off">'+
    '<label>Paket<select name="plan" required>'+options({'':'Paket seçin',...plans},plan)+'</select></label>'+
@@ -60,6 +60,9 @@ window.setupQuote=({$,E,plans,date,canView})=>{
    '<div id="qt-compare"></div><div class="qt-buttons"><button data-qt="pdf" class="primary">PDF indir</button><button data-qt="file" hidden>PDF paylaş</button>'+
    '<button data-qt="wa">WhatsApp</button><button data-qt="mail">E-posta</button><button data-qt="copy">Metni kopyala</button><button data-qt="apply">Karta aktar</button></div>'+
    '<p class="qt-tip">WhatsApp ve e-posta metin taslağı açar. Alıcıyı sen seçersin. PDF’yi ayrıca ekleyebilirsin. Karta aktarınca net tutar, paket ve özet forma yazılır. Satış aşaması değişmez.</p>'+
+   (sample?'<a href="teklif.html#ornek" target="_blank" rel="noopener noreferrer">Sabit müşteri örneğini aç ↗</a>':issue?
+    '<div class="dq-intro"><strong>Dijital teklif</strong><p class="qt-tip">Bağlantıyı alan herkes bu teklifi görebilir ve bir kez yanıtlayabilir. Oluşturduğunuzda önceki bağlantı kapanır ve kart “Teklif verildi” aşamasına geçer. Müşteriye otomatik gönderilmez.</p><button type="button" class="primary" data-qt="issue">Özel bağlantı oluştur</button></div>':
+    '<p class="qt-tip">Bağlantı oluşturmak için açık bir aday kartını kaydedip teklifi yeniden açın.</p>')+
    '<p role="status" id="qt-msg" hidden></p>';
   const form=$('qt-form');form.onsubmit=e=>e.preventDefault();form.oninput=preview;form.onchange=preview;
   const share=root.querySelector('[data-qt=file]');
@@ -84,6 +87,10 @@ window.setupQuote=({$,E,plans,date,canView})=>{
   const act=b.dataset.qt,body=text(q),title=(q.sample?'Örnek · ':'')+brand.name+' · '+q.label+' paketi · '+q.code;
   message('');
   try{
+   if(act==='issue'){
+    if(!q.issue||q.sample||!confirm(q.business+' · '+q.label+' · '+q.total+' / ay · '+date(q.until)+' tarihine kadar geçerli. Önceki bağlantı kapatılsın ve bu teklif CRM kartına işlensin mi?'))return;
+    reset();q.issue({code:q.code,today:q.today,until:q.until,cents:q.cents,bp:q.bp,plan:q.plan,tax:q.taxKey});return;
+   }
    if(act==='apply'){
     const line=(q.sample?'Örnek · ':'')+q.code+' · '+date(q.today)+' – '+date(q.until)+' · '+q.label+' · '+q.base+' · '+q.discount+' indirim · '+q.total+' / ay · '+q.tax;
     if(apply(q.plan,q.net,line))reset();else message('Özet için görüşme notunda yeterli yer yok. Notu kısaltın.');

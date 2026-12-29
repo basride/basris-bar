@@ -388,3 +388,12 @@
 #qt-msg,.qt-invalid{color:var(--gold);font-size:.9rem;margin:0;padding:14px;background:#f0bf6a0f;border-radius:10px}
 @media(max-width:675px){.qt-split{grid-template-columns:minmax(0,1fr);gap:13px}#quote-content,#quote-box header{padding:14px}#quote-content{gap:12px}.qt-buttons{display:grid;grid-template-columns:1fr 1fr}.qt-buttons button:last-child:nth-child(odd){grid-column:1/-1}#qt-compare :is(td,th){font-size:.79rem}#qt-compare th:first-child{width:36%}.qt-hero,.qt-prices{padding:13px}.qt-hero b{font-size:1.6rem}}
 @media(max-width:520px){#qt-compare thead th:not(:first-child){writing-mode:vertical-rl;transform:rotate(180deg);vertical-align:middle;height:95px;padding:5px}#qt-compare th:first-child{width:50%}.qt-pair{gap:6px}}
+
+/* Paylaşılabilir teklifler */
+.dq-intro{padding:14px;border:1px solid #37564d;background:#192d29;border-radius:14px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);margin-bottom:14px}
+.dq-intro button{white-space:normal;font-size:.86rem}
+#dq-list article{display:grid;gap:7px;padding:12px 0;border-top:1px solid #36554b;font-size:.86rem}
+#dq-share{display:grid;gap:9px;font-size:.82rem}
+#dq-share input{margin-top:6px}
+#dq-list .sl-actions{justify-content:flex-start}
+#quote-content a{color:var(--green)}
