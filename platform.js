@@ -15,6 +15,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  const active=x=>['trial','paid','root'].includes(x.state),soon=x=>!x.original&&active(x)&&x.remaining<=7;
  const address=(slug,file='./')=>{const url=new URL(file,location.href);if(slug!=='basris-bar')url.searchParams.set('isletme',slug);return url.href};
  let items=[],receipts=[],busy=false,rev=0,allowed=false,today='',editing=null,period='',level=BB.tenant?1:3;
+ const launch=window.setupOnboarding?.({$,rpc,epoch,E,plans,money,date,errors,address,canView:()=>allowed&&!BB.tenant,refresh:()=>run()});
  const sales=window.setupSales?.({$,rpc,epoch,E,plans,money,date,canView:()=>allowed&&!BB.tenant,
   prepare:business=>{
    if(!allowed||busy||BB.tenant)return false;
@@ -268,7 +269,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  }
  $('renewal-pending-count').onclick=()=>{filter.value='requests';search.value='';renderCards();filter.focus();filter.scrollIntoView({block:'center'})};
  function reset(){
-  sales?.reset();support?.reset();
+  launch?.reset();sales?.reset();support?.reset();
   historyPanel?.reset();finance?.reset();
   resetInbox();
   lastPlan=null;sending=false;reqPanel.hidden=true;$('request-note').textContent=$('rq-explain').textContent=$('rq-state').textContent='';$('renewal-pending-count').hidden=$('rq-badge').hidden=true;$('renewal-pending-count').textContent=$('rq-badge').textContent='';
@@ -285,7 +286,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    const r=await rpc('bb_subscriptions',{op,data:{...(period?{month:period}:{}),...data}});
    if(ep!==epoch()||seq!==rev)return;
    if(!Array.isArray(r?.items)||!r.items.some(x=>x.original)||!Array.isArray(r.receipts)||!r.today)throw Error('ACCESS');
-   items=r.items;allowed=true;nav.hidden=false;$('sales-link').hidden=!sales;receipts=r.receipts;today=r.today;period=r.month;
+   items=r.items;allowed=true;nav.hidden=false;$('ob-link').hidden=!launch;$('sales-link').hidden=!sales;receipts=r.receipts;today=r.today;period=r.month;
    if(op==='create'){form.reset();form.hidden=true;$('venue-new').textContent='+ İşletme ekle';search.value=filter.value=''}
    if(op==='receipt'||op==='renew')$('ledger').open=true;
    if(dialog.open)dialog.close();
