@@ -15,6 +15,9 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  const active=x=>['trial','paid','root'].includes(x.state),soon=x=>!x.original&&active(x)&&x.remaining<=7;
  const address=(slug,file='./')=>{const url=new URL(file,location.href);if(slug!=='basris-bar')url.searchParams.set('isletme',slug);return url.href};
  let items=[],receipts=[],busy=false,rev=0,allowed=false,today='',editing=null,period='',level=BB.tenant?1:3;
+ const commercial=window.setupCommercial?.({$,rpc,epoch,E,money,date,plans,canView:()=>allowed&&!BB.tenant,customers:()=>items.filter(x=>!x.original),
+  simulate:x=>{if(!allowed||busy||BB.tenant)return;$('cycle-open').click();$('cycle-plan').value=x.plan;$('cycle-amount').value=x.fee||'';$('cycle-date').value=x.ends&&x.ends>=today?plusDays(x.ends,1):today},
+  receipt:x=>{if(!allowed||busy||BB.tenant||pending(x))return false;edit(x,'receipt');return true}});
  const launch=window.setupOnboarding?.({$,rpc,epoch,E,plans,money,date,errors,address,canView:()=>allowed&&!BB.tenant,refresh:()=>run()});
  const sales=window.setupSales?.({$,rpc,epoch,E,plans,money,date,canView:()=>allowed&&!BB.tenant,
   prepare:business=>{
@@ -269,7 +272,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
  }
  $('renewal-pending-count').onclick=()=>{filter.value='requests';search.value='';renderCards();filter.focus();filter.scrollIntoView({block:'center'})};
  function reset(){
-  launch?.reset();sales?.reset();support?.reset();
+  commercial?.reset();launch?.reset();sales?.reset();support?.reset();
   historyPanel?.reset();finance?.reset();
   resetInbox();
   lastPlan=null;sending=false;reqPanel.hidden=true;$('request-note').textContent=$('rq-explain').textContent=$('rq-state').textContent='';$('renewal-pending-count').hidden=$('rq-badge').hidden=true;$('renewal-pending-count').textContent=$('rq-badge').textContent='';
@@ -286,7 +289,7 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    const r=await rpc('bb_subscriptions',{op,data:{...(period?{month:period}:{}),...data}});
    if(ep!==epoch()||seq!==rev)return;
    if(!Array.isArray(r?.items)||!r.items.some(x=>x.original)||!Array.isArray(r.receipts)||!r.today)throw Error('ACCESS');
-   items=r.items;allowed=true;nav.hidden=false;$('ob-link').hidden=!launch;$('sales-link').hidden=!sales;receipts=r.receipts;today=r.today;period=r.month;
+   items=r.items;allowed=true;nav.hidden=false;$('cm-entry').hidden=!commercial;$('ob-link').hidden=!launch;$('sales-link').hidden=!sales;receipts=r.receipts;today=r.today;period=r.month;
    if(op==='create'){form.reset();form.hidden=true;$('venue-new').textContent='+ İşletme ekle';search.value=filter.value=''}
    if(op==='receipt'||op==='renew')$('ledger').open=true;
    if(dialog.open)dialog.close();
@@ -340,7 +343,11 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
    row(day,caption,money(amount/100)+' · Son gün '+date(until),'ok');
   }
   for(let i=0;i<3;i++){
-   const day=plusDays(startDay,i*30);
+   let day=plusDays(startDay,i*30+(mode==='late'&&i===2?3:0));
+   if(i===1&&mode==='late'){
+    row(day,'Ödeme bekleniyor','Örnek erişim üç gün kapalı kalır.','bad');
+    day=plusDays(day,3);
+   }
    if(i===1&&mode==='stop'){
     state='Sona erdi';row(day,'Yenileme iptal edildi','Yeni dönem ücreti alınmadı.','off');break;
    }
@@ -349,6 +356,10 @@ window.setupPlatform=({$,rpc,epoch,E})=>{
     if(!recover){failed=true;state='Ödeme bekliyor';break}
     applyPayment(day,'Tekrar deneme başarılı');
    }else applyPayment(day,i?'Otomatik yenileme':'İlk ödeme');
+   if(mode==='refund'&&i===1){
+    paid-=amount;settled.delete(day);until=plusDays(day,-1);state='İade edildi';
+    row(day,'Tam iade',money(amount/100)+' geri verildi. İkinci dönem geri alındı.','off');break;
+   }
    if(mode==='duplicate'&&i===1)applyPayment(day,'Otomatik yenileme');
   }
   cycleForm.hidden=$('cycle-hint').hidden=true;

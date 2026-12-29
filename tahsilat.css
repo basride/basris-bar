@@ -1,0 +1,31 @@
+#cm{width:min(850px,95vw);padding:clamp(14px,3vw,30px);overflow-wrap:anywhere}
+#cm header{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+#cm h2{font-size:clamp(21px,4vw,30px);line-height:1.1;letter-spacing:-.04em;margin:7px 0 0}
+#cm h3{margin:8px 0 12px}
+#cm small{display:block;color:var(--muted);margin-top:3px}
+#cm header small{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.16em}
+#cm .ob-line{margin:12px 0;align-items:center}
+#cm-body>.ob-line:first-of-type{justify-content:flex-start;padding-top:13px;border-top:1px solid var(--line)}
+#cm :is(input,select,textarea,button){max-width:100%;min-width:0}
+#cm :is(select,textarea,input:not([type=checkbox])){width:100%;padding:10px 12px;font-size:16px}
+#cm label{display:grid;gap:6px;min-width:0;font-size:14px;font-weight:550}
+#cm .ob-line label{flex:1 1 210px}
+#cm .ob-line:has(label){align-items:end}
+#cm .cm-card{border:1px solid var(--line);background:#13141dcc;border-radius:16px;padding:clamp(13px,2vw,20px);margin:14px 0}
+#cm article.cm-card>.ob-line:first-child{margin-top:0}
+#cm article.cm-card>.ob-line:last-child{margin-bottom:0}
+#cm p{color:var(--muted);font-size:14px;margin:14px 0}
+#cm .cm-late{color:#ffac92;font-weight:700}
+#cm #cm-info,#cm summary{color:var(--gold);font-weight:650}
+#cm summary{cursor:pointer}
+#cm .cm-stats,#cm .cm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+#cm .cm-stats>div{padding:14px;background:var(--bg);border-radius:12px;border:1px solid var(--line)}
+#cm .cm-stats b{display:block;font-size:clamp(16px,2.4vw,22px);margin-top:5px}
+#cm .cm-stats>div:nth-child(2){color:#7ce1b7}
+#cm .cm-stats>div:last-child{color:#ffac92}
+#cm .cm-check{display:flex;align-items:center;padding:10px 0;gap:10px;border-bottom:1px solid var(--line)}
+#cm .cm-check input{width:19px;height:19px;min-height:0;accent-color:var(--gold);flex:none}
+#cm textarea{resize:vertical;margin-bottom:14px}
+#cm [hidden]{display:none!important}
+@media(min-width:720px){#cm .cm-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:530px){#cm .cm-grid{grid-template-columns:minmax(0,1fr)}#cm .cm-stats{gap:6px}#cm .cm-stats>div{padding:10px}#cm button{font-size:13px;padding:10px}#cm .ob-line{gap:8px}}
