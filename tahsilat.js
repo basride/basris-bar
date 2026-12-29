@@ -18,6 +18,7 @@ window.setupCommercial=({$,rpc,epoch,E,money,date,plans,canView,customers,simula
  const opt=(val,label,chosen)=>'<option value="'+E(val)+'"'+(val===chosen?' selected':'')+'>'+E(label)+'</option>';
  const line=html=>'<div class="ob-line">'+html+'</div>';
  const btn=(id,t,key='',cl='')=>'<button type="button" class="'+cl+'" data-cm="'+id+'" value="'+E(key)+'">'+E(t)+'</button>';
+ const view=window.setupPilotView?.({rpc,E,date,money,stages,checks,btn,canView,epoch,reset});
  const pilotFor=s=>model.pilots.find(x=>x.slug===s);
  function note(s){$('cm-info').textContent=s;if(s)$('cm-info').scrollIntoView({block:'nearest'})}
  function sampleData(){
@@ -47,7 +48,7 @@ window.setupCommercial=({$,rpc,epoch,E,money,date,plans,canView,customers,simula
    if(s!==seq||ep!==epoch()||!canView())return;
    if(!Array.isArray(r?.invoices)||!Array.isArray(r.receipts)||!Array.isArray(r.pilots)||!r.today)throw Error();
    model=r;draw();note(op==='list'?'':demo?'Örnek güncellendi. Gerçek kayıt oluşmadı.':'Kayıt güncellendi.');
-  }catch(e){if(s===seq){if(e.message==='FORBIDDEN')reset();else note(errors[e.message]||'Sonuç doğrulanamadı. Tekrar denemeden önce yenile.')}}
+  }catch(e){if(s===seq){if(e.message==='FORBIDDEN')reset();else if(op==='list'){model=null;body.replaceChildren();note('Liste doğrulanamadı. Yeniden yükle.')}else note(errors[e.message]||'Sonuç doğrulanamadı. Tekrar denemeden önce yenile.')}}
   finally{if(s===seq)lock(false)}
  }
  function stats(rows){
@@ -74,6 +75,7 @@ window.setupCommercial=({$,rpc,epoch,E,money,date,plans,canView,customers,simula
    (rows.map(invoice).join('')||'<p>Bu seçimde kayıt yok.</p>')
  }
  function pilots(v){
+  if(!v&&view)return "";
   if(!v)return '<p>Bir işletme seçerek pilot sürecini başlat. Durum kaydı aboneliği değiştirmez.</p>'+venues().map(x=>{
    const p=pilotFor(x.slug);
    return '<div class="cm-card">'+line('<div><b>'+E(x.name)+'</b><small>'+(p?stages[p.stage]+(p.day?' · '+date(p.day):''):'Henüz planlanmadı')+'</small></div>'+(p?.day&&p.day<=model.today?'<strong class="cm-late">Kontrol zamanı</strong>':'')+btn('select','Aç',x.slug))+'</div>'
@@ -90,7 +92,8 @@ window.setupCommercial=({$,rpc,epoch,E,money,date,plans,canView,customers,simula
   body.innerHTML=(demo?'<p class="cm-late">ÖRNEK · Değişiklikler yalnızca bu pencerede kalır.</p>':'')+
    line(btn('ledger','Faturalar','',pilot?'':'primary')+btn('pilots','Pilot müşteriler','',pilot?'primary':''))+
    '<label>İşletme<select id="cm-site">'+opt('','Tüm işletmeler')+venues().map(x=>opt(x.slug,x.name+' · '+x.slug,slug)).join('')+'</select></label>'+
-   (venues().length?(pilot?pilots(v):invoices(v)):'<p>Henüz müşteri işletmesi yok. Örnekle dene seçeneğiyle başlayabilirsin.</p>');
+   (venues().length?(pilot?(view?'<div id="pv-panel"></div>':'')+pilots(v):invoices(v)):'<p>Henüz müşteri işletmesi yok. Örnekle dene seçeneğiyle başlayabilirsin.</p>');
+  if($('pv-panel'))view.mount($('pv-panel'),venues(),model,slug,demo);
   $('cm-site').onchange=e=>{slug=e.target.value;filter='';draw()};
   if($('cm-filter'))$('cm-filter').onchange=e=>{filter=e.target.value;draw()};
   if($('cm-pilot')){
@@ -123,8 +126,8 @@ window.setupCommercial=({$,rpc,epoch,E,money,date,plans,canView,customers,simula
  body.onclick=e=>{
   const b=e.target.closest('[data-cm]');if(!b||busy||!canView())return;
   const op=b.dataset.cm,v=venues().find(x=>x.slug===slug);
-  if(op==='select'){slug=b.value;draw();box.scrollTop=0;return}
-  if(op==='ledger'||op==='pilots'){pilot=op==='pilots';filter='';note('');draw();return}
+  if(op==='select'){note('');slug=b.value;draw();box.scrollTop=0;return}
+  if(op==='ledger'||op==='pilots'){view?.clear();pilot=op==='pilots';filter='';note('');draw();return}
   if(op==='export')return download();
   if(!v)return;
   if(op==='test'){simulate(v);return}
@@ -132,11 +135,16 @@ window.setupCommercial=({$,rpc,epoch,E,money,date,plans,canView,customers,simula
   const [id,r]=b.value.split('|'),x=model.invoices.find(x=>x.id===id);
   if(x&&['cancel','detach'].includes(op)&&confirm(x.reference+(op==='cancel'?' takip kaydı iptal edilsin mi?':' için bu tahsilat ayrılsın mı?')+' Tahsilat kayıtları değişmez.'))run(op,{slug,id,paid:x.paid,receipt:r})
  };
- function clear(){seq++;model=null;slug=filter='';pilot=demo=false;lock(false);note('');body.replaceChildren();$('cm-demo').textContent='Örnekle dene';$('cm-reload').hidden=false}
+ function clear(){view?.clear();seq++;model=null;slug=filter='';pilot=demo=false;lock(false);note('');body.replaceChildren();$('cm-demo').textContent='Örnekle dene';$('cm-reload').hidden=false}
  function reset(){if(box.open)box.close();clear();$('cm-entry').hidden=true}
- $('cm-open').onclick=()=>{if(!canView()||box.open)return;clear();box.showModal();run()};
+ function openPanel(isPilot){
+  if(!canView()||box.open)return;
+  clear();pilot=isPilot;box.showModal();run()
+ }
+ $('cm-open').onclick=()=>openPanel(false);
+ $('pv-open').hidden=false;$('pv-open').onclick=()=>openPanel(true);
  $('cm-close').onclick=()=>box.close();box.onclose=()=>{if(!box.open)clear()};
- $('cm-reload').onclick=()=>run();
- $('cm-demo').onclick=()=>{if(busy||!canView())return;const next=!demo;clear();demo=next;slug=demo?sample[0].slug:'';$('cm-demo').textContent=demo?'Gerçek listeye dön':'Örnekle dene';$('cm-reload').hidden=demo;run()};
+ $('cm-reload').onclick=()=>{view?.clear();run()};
+ $('cm-demo').onclick=()=>{if(busy||!canView())return;const next=!demo,keep=pilot;clear();pilot=keep;demo=next;slug=demo?sample[0].slug:'';$('cm-demo').textContent=demo?'Gerçek listeye dön':'Örnekle dene';$('cm-reload').hidden=demo;run()};
  return {reset}
 };
