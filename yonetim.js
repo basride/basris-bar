@@ -91,7 +91,203 @@ const clearSafety=(()=>{
  };
  return ()=>{if(box.open)box.close();clean();errors=0;last=''};
 })();
-function localLogout(){epoch++;clearSafety();platform.reset();catalog.reset();identity.reset();recovery?.clear();refreshTokenPromise=null;refreshing=null;historySeq++;reportSeq++;resetInventory();resetStaffAdmin();resetAnalytics();resetPromo();session=null;clearInterval(poll);poll=null;seen=null;seenRequests=null;requests=[];lastRequestSig='';resolving.clear();stationTickets=[];stationOK=false;stationClock=0;stationSig='';stationBusy.clear();seenLate=null;setPrepFocus(false);soundEnabled=false;$('sound').setAttribute('aria-pressed','false');$('sound').querySelector('span').textContent='Sesi aç';$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';if($('qr-dialog').open)$('qr-dialog').close();lastOrderSig='';lastTableSig='';bills=null;selectedTable=null;billDetail=null;billDetailSeq++;billDetailKey='';billListKey='';paymentContext=null;transferContext=null;billBusy=false;for(const id of ['payment-dialog','transfer-dialog','closed-dialog'])if($(id).open)$(id).close();orders=[];tables=[];products=[];summary=null;report=null;settings=null;qrTable=null;const canvas=$('qr-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);for(const id of ['metrics','recent-list','order-list','history-list','table-list','floor-list','bill-metrics','bill-panel','closed-bills','closed-detail','request-list','prep-board','prep-metrics','report-metrics','top-products','product-list','payment-context','transfer-context','transfer-target'])$(id)?.replaceChildren();document.title=BBBrand.name+' · Yönetim Paneli'}
+// v2.37 · Catalog import and operating statement
+const clearOps=(()=>{
+function workbook(sheets){
+ const enc=new TextEncoder(),parts=[],index=[];
+ let offset=0;
+ const block=(length,fields)=>{
+  const bytes=new Uint8Array(length),view=new DataView(bytes.buffer);
+  for(const [at,value,size] of fields)size===2?view.setUint16(at,value,true):view.setUint32(at,value,true);
+  return bytes;
+ };
+ function file(name,xml){
+  const path=enc.encode(name),body=enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+xml);
+  let crc=-1;
+  for(const b of body){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+  const size=body.length;
+  const local=block(30,[[0,0x04034b50],[4,20,2],[12,33,2],[14,~crc],[18,size],[22,size],[26,path.length,2]]);
+  index.push(block(46,[[0,0x02014b50],[4,20,2],[6,20,2],[14,33,2],[16,~crc],[20,size],[24,size],[28,path.length,2],[42,offset]]),path);
+  parts.push(local,path,body);offset+=30+size+path.length;
+ }
+ const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+ const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ const relationships=rows=>'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rows.map(([type,to],i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/'+type+'" Target="'+to+'"/>').join('')+'</Relationships>';
+ const xml=str=>String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const names=sheets.map((s,i)=>'worksheets/sheet'+(i+1)+'.xml');
+ file('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+[['workbook.xml','sheet.main'],['styles.xml','styles'],...names.map(n=>[n,'worksheet'])].map(([path,t])=>'<Override PartName="/xl/'+path+'" ContentType="'+types+t+'+xml"/>').join('')+'</Types>');
+ file('_rels/.rels',relationships([['officeDocument','xl/workbook.xml']]));
+ file('xl/workbook.xml','<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets>'+sheets.map((s,i)=>'<sheet name="'+xml(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>');
+ file('xl/_rels/workbook.xml.rels',relationships([...names.map(n=>['worksheet',n]),['styles','styles.xml']]));
+ file('xl/styles.xml','<styleSheet xmlns="'+main+'"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00 &quot;₺&quot;"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF18665B"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFill="1" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+ sheets.forEach(({rows,widths,currency},i)=>{
+  const cols=widths.map((w,k)=>'<col min="'+(k+1)+'" max="'+(k+1)+'" width="'+w+'" customWidth="1"/>').join('');
+  const cells=rows.map((row,j)=>'<row r="'+(j+1)+'" ht="'+(j?20:26)+'" customHeight="1">'+row.map((v,k)=>{
+   const cell=String.fromCharCode(65+k)+(j+1);
+   return typeof v==='number'?'<c r="'+cell+'" s="'+(currency(j,k)?2:0)+'"><v>'+v+'</v></c>':'<c r="'+cell+'" t="inlineStr" s="'+(j?0:1)+'"><is><t>'+xml(v)+'</t></is></c>';
+  }).join('')+'</row>').join('');
+  file('xl/'+names[i],'<worksheet xmlns="'+main+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+cols+'</cols><sheetData>'+cells+'</sheetData></worksheet>');
+ });
+ const len=index.reduce((n,x)=>n+x.length,0);
+ return new Blob([...parts,...index,block(22,[[0,0x06054b50],[8,index.length/2,2],[10,index.length/2,2],[12,len],[16,offset]])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+ const box=document.createElement('dialog');
+ box.id='ops';box.className='bill-dialog';box.setAttribute('aria-labelledby','ops-title');
+ box.style.cssText='width:min(820px,calc(100% - 22px));overflow-wrap:anywhere';
+ document.body.append(box);
+ const style=document.createElement('style');
+ style.textContent='#ops .card{padding:15px;margin:12px 0}#ops .ob-line{margin:9px 0}#ops .ob-grid>div{padding:12px;background:var(--bg);border-radius:12px}#ops b{font-size:16px}#ops summary{cursor:pointer;color:var(--gold);font-weight:700}#ops :is(input,select,button){min-width:0;max-width:100%}#ops input,#ops select{width:100%}#ops label{display:grid;gap:6px;font-size:13px}#ops form{margin-top:14px}#ops .ops-row{border-top:1px solid var(--line);padding:10px 0}#ops [role=status]{color:var(--gold)}#ops [hidden]{display:none!important}';
+ document.head.append(style);
+ const button=(before,id,label,fn)=>{const el=document.createElement('button');el.id=id;el.type='button';el.textContent=label;el.onclick=fn;el.setAttribute('aria-haspopup','dialog');$(before).before(el)};
+ const call=(op,data)=>rpc('bb_operations',{op,data});
+ const row=(a,b)=>'<div class="ob-line ops-row"><span>'+E(a)+'</span><strong>'+E(b)+'</strong></div>';
+ const card=(a,b)=>'<div><small class="muted">'+E(a)+'</small><b>'+E(b)+'</b></div>';
+ const details=(title,html)=>'<details class="card"><summary>'+E(title)+'</summary>'+html+'</details>';
+ let seq=0,busy=false;
+ function clear(){seq++;busy=false;box.replaceChildren();if(box.open)box.close()}
+ box.oncancel=e=>{if(busy)e.preventDefault()};
+ box.onclose=()=>{if(!box.open)clear()};
+ function open(title,html){
+  box.innerHTML='<div class="ob-line"><h2 id="ops-title">'+title+'</h2><button id="ops-close" aria-label="Kapat">×</button></div>'+html;
+  $('ops-close').onclick=()=>{if(!busy)clear()};
+  box.showModal();box.scrollTop=0;return ++seq
+ }
+ function lock(x){busy=x;box.querySelectorAll('button,input,select').forEach(el=>el.disabled=x)}
+ const errors={ALREADY_EXISTS:'Bu ürün zaten var. Güncellemek için menüyü yeniden indir.',STALE_PRODUCT:'Ürün değişmiş. Güncel Excel dosyasını indir.',DUPLICATE_ROW:'Aynı belge ve kalem daha önce kaydedilmiş.',INVENTORY_CHANGED:'Stok değişti. Ekranı tekrar aç.',BAD_INPUT:'Alanları ve tutarları kontrol et.',PLAN_REQUIRED:'Stok için Profesyonel veya üzeri paket gerekli.'};
+ const explain=e=>errors[e.message]||'Sonuç doğrulanamadı. Tekrarlamadan önce kayıtları yenile.';
+ const head=['Ürün','Kategori','Tür','Fiyat','Kod','Sürüm'],types={drink:'İçecek',snack:'Atıştırmalık',cocktail:'Kokteyl'};
+ function download(rows){
+  const url=URL.createObjectURL(workbook([{name:'Menü',rows:[head,...rows],widths:[32,24,20,14,12,42],currency:()=>false}]));
+  const a=document.createElement('a');a.href=url;a.download=rows.length?'Masavya-Menu.xlsx':'Masavya-Sablon.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
+ async function sheet(file){
+  const check=x=>{if(!x)throw Error('Dosya okunamadı. Tek sayfalı .xlsx şablonunu kullan. Formülleri değer olarak yapıştır.')};
+  check(file&&file.size<=1048576);
+  const buf=await file.arrayBuffer(),v=new DataView(buf),u=i=>v.getUint16(i,true),n=i=>v.getUint32(i,true),decode=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
+  const end=buf.byteLength-22;check(end>0&&n(end)===0x06054b50&&u(end+10)<150);
+  let pos=n(end+16),strings=[],doc;
+  for(let i=0;i<u(end+10);i++){
+   check(n(pos)===0x02014b50);
+   const name=decode(buf.slice(pos+46,pos+46+u(pos+28))),start=n(pos+42),method=u(pos+10),size=n(pos+24),len=n(pos+20);
+   pos+=46+u(pos+28)+u(pos+30)+u(pos+32);
+   if(!/^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/.test(name))continue;
+   check(size<=2097152&&[0,8].includes(method)&&n(start)===0x04034b50);
+   const j=start+30+u(start+26)+u(start+28);
+   let bytes=new Uint8Array(buf,j,len);
+   if(method===8){
+    const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    bytes=new Uint8Array(size);let p=0;
+    for(;;){const {done,value}=await reader.read();if(done)break;if(p+value.length>size){await reader.cancel();check(false)}bytes.set(value,p);p+=value.length}
+    check(p===size)
+   }
+   const xml=decode(bytes);check(bytes.length===size&&!/<!DOCTYPE|<!ENTITY/i.test(xml));
+   const tree=new DOMParser().parseFromString(xml,'application/xml');
+   check(!tree.querySelector('parsererror,f'));
+   if(name.includes('sharedStrings'))strings=Array.from(tree.querySelectorAll('si'),s=>s.textContent);
+   else{check(!doc&&name.endsWith('/sheet1.xml'));doc=tree}
+  }
+  check(doc);
+  const rows=[];
+  for(const r of doc.querySelectorAll('sheetData row')){
+   const cells=['','','','','',''];
+   for(const c of r.querySelectorAll('c')){
+    const type=c.getAttribute('t'),a=c.getAttribute('r'),value=c.querySelector('v')?.textContent;
+    if(!c.textContent.trim())continue;
+    check(/^[A-F][1-9][0-9]*$/.test(a)&&[null,'s','n','inlineStr','str'].includes(type));
+    const k=a.charCodeAt(0)-65;
+    check(!cells[k]);cells[k]=(type==='s'?strings[Number(value)]:type==='inlineStr'?c.textContent:value).trim()
+   }
+   if(cells.some(Boolean))rows.push(cells)
+  }
+  check(rows.length&&rows.shift().join('|')===head.join('|'));return rows
+ }
+ button('cat-bulk-open','ops-menu','Excel ile düzenle',()=>{
+  const id=open('Toplu menü düzenleme','<p class="muted">Yeni ürünlerde Kod ve Sürüm boş kalsın. Tür olarak İçecek, Kokteyl veya Atıştırmalık yaz. Yeni kategoriler otomatik açılır. Yeni ürünler satışa kapalı eklenir.</p><div class="ob-line"><button id="ops-template">Boş şablon ↓</button><button id="ops-export">Menüyü indir ↓</button></div><label class="card">Excel dosyası · 1 MB · 200 değişiklik<input id="ops-file" type="file" accept=".xlsx"></label><p role="status" id="ops-note"></p><div id="ops-preview"></div><button class="primary" id="ops-apply" hidden>Değişiklikleri kaydet</button>');
+  const note=$('ops-note'),apply=$('ops-apply'),preview=$('ops-preview'),input=$('ops-file');
+  let batch=[];
+  $('ops-template').onclick=()=>download([]);
+  $('ops-export').onclick=()=>download(products.filter(p=>!p.archived).map(p=>[p.name,p.category,types[p.kind],p.price,p.id,p.revision]));
+  input.onchange=async()=>{
+   const file=input.files[0];batch=[];preview.replaceChildren();apply.hidden=true;note.textContent='Okunuyor…';input.disabled=true;
+   try{
+    const rows=await sheet(file);if(id!==seq)return;
+    const names=new Set(),ids=new Set();let idx=1,html='';
+    for(const [name,category,t,price,code,revision] of rows){
+     idx++;const kind=Object.keys(types).find(k=>types[k]===t),p=products.find(x=>x.id===code),key=name.toLocaleLowerCase('tr-TR');
+     if(!name||name.length>80||!category||category.length>48||/[<>\x00-\x1f]/.test(name+category)||!kind||!/^[1-9]\d{0,5}$/.test(price)||+price>100000||names.has(key)||ids.has(code)||(!code&&revision))throw Error(idx+'. satırda eksik, geçersiz veya tekrarlanan değer var.');
+     names.add(key);
+     if(code){
+      ids.add(code);if(!p||p.archived||p.revision!==revision||p.kind!==kind)throw Error(idx+'. satırın kodunu, türünü ve sürümünü kontrol et.');
+      if(p.name===name&&p.category===category&&p.price===+price)continue
+     }
+     batch.push({name,category,kind,price:+price,id:code,revision});
+     html+=row((p?'Düzenle · '+p.name+' → ':'Yeni · ')+name,category+' · '+t+' · '+price+' ₺')
+    }
+    if(batch.length>200)throw Error('Tek seferde en fazla 200 satır değiştirilebilir.');
+    note.textContent=batch.length?batch.length+' değişiklik · Kaydetmeden önce listeyi incele.':'Değişiklik yok.';
+    preview.innerHTML=html;apply.hidden=!batch.length
+   }catch(e){note.textContent=e.name==='Error'?e.message:'Dosya okunamadı. Şablonu kullan.'}
+   finally{input.disabled=false;input.value=''}
+  };
+  apply.onclick=async()=>{
+   if(busy||apply.hidden)return;
+   lock(true);note.textContent='Kaydediliyor…';
+   try{
+    const r=await call('import',{rows:batch});if(id!==seq)return;
+    apply.hidden=true;preview.replaceChildren();note.textContent=r.added+' eklendi · '+r.changed+' güncellendi.';
+    try{await refreshSettingsProducts()}catch{note.textContent+=' Menü için sayfayı yenile.'}
+   }catch(e){if(id===seq)note.textContent=explain(e)}finally{if(id===seq)lock(false)}
+  }
+ });
+ button('inv-add','ops-stock','Alış ve kârlılık',()=>{
+  const id=open('Alış ve kârlılık','<div class="ob-line"><label>Dönem · İstanbul<input id="ops-month" type="month"></label><button id="ops-refresh">Yenile ↻</button></div><p id="ops-msg" role="status"></p><div id="ops-body"></div>');
+  const month=$('ops-month'),msg=$('ops-msg'),out=$('ops-body'),today=isoDay().slice(0,7);
+  month.value=month.max=today;
+  async function load(success=''){
+   if(busy||id!==seq)return;
+   if(!month.value||!month.checkValidity()){msg.textContent='Geçerli bir ay seç.';out.replaceChildren();return}
+   lock(true);out.replaceChildren();msg.textContent=success+' Yükleniyor…';
+   try{
+    const [r,inv]=await Promise.all([call('report',{month:month.value}),rpc('bb_admin_inventory',{})]);
+    if(id!==seq)return;
+    const s=r.stats,missing=s.incomplete+s.unknown_waste;
+    out.innerHTML='<div class="ob-grid">'+card('Servis satışı',invMoney(s.revenue))+card('Ürün maliyeti',invMoney(s.cost))+card('Fire ve gider',invMoney(s.loss+s.expenses))+card('Tahmini sonuç',missing?'Eksik veri':invMoney(r.result))+'</div>'+
+     '<p class="muted">Kayıtlı satışlardan ürün maliyeti, fire ve girilen giderler düşülür. Alışlar stokta izlenir. Vergi ve girilmemiş giderler hariçtir.</p>'+
+     (missing?'<p style="color:var(--gold)">'+s.incomplete+' sipariş ve '+s.unknown_waste+' fire kaydının maliyeti eksik. Yalnızca bilinen tutarlar gösteriliyor.</p>':'')+
+     (s.estimates?'<p>'+s.estimates+' kalemde baz reçete kullanıldı.</p>':'')+
+     '<div class="ob-line"><span>Alış · '+invMoney(s.purchases)+'</span><span>Fire · '+invMoney(s.loss)+'</span><span>Gider · '+invMoney(s.expenses)+'</span></div>'+
+     (month.value===today?details('Alış veya gider kaydet','<form id="ops-entry"><label>İşlem<select name="kind"><option value="buy">Stok alışı</option><option value="expense">Diğer gider</option></select></label><label><span id="ops-label">Tedarikçi</span><input name="party" list="ops-parties" required maxlength="90"></label><datalist id="ops-parties">'+r.suppliers.map(x=>'<option value="'+E(x.label)+'"></option>').join('')+'</datalist><div id="ops-buy"><label>Malzeme<select name="material" required><option value="">'+(inv.materials.length?'Malzeme seç':'Önce malzeme ekle')+'</option>'+inv.materials.map((x,i)=>'<option value="'+i+'">'+E(x.name)+' · '+E(x.unit)+'</option>').join('')+'</select></label><label>Miktar · malzeme birimi<input name="qty" type="number" step="0.001" min="0.001" required></label><small class="muted">Stok artar. Son alış fiyatı yeni birim maliyet olur.</small></div><label>Belge veya takip no<input name="ref" maxlength="60" required></label><label>Toplam tutar (₺)<input name="amount" type="number" min="0.01" step="0.01" max="1000000000" required></label><button class="primary">Kaydet</button><span role="status"></span></form>'):'<p class="muted">Yeni kayıt için bu ayı seç.</p>')+
+     details('Dönem hareketleri · son 80 kayıt',r.entries.map(a=>row(time(a.created)+' · '+a.label+' · '+a.reference,(a.item?a.item+' × '+invNum(a.qty)+' '+a.unit:'Gider')+' · '+invMoney(a.amount))).join('')||'<p>Kayıt yok.</p>')+
+     details('Tedarikçiler · tüm zamanlar',r.suppliers.map(a=>row(a.label,a.lines+' kalem · '+invMoney(a.amount))).join('')||'<p>İlk alışta tedarikçi kaydedilir.</p>')+
+     details('Reçete kapasitesi · güncel stok','<p class="muted">Her reçete tek başına hesaplanır. Ortak malzemeler nedeniyle porsiyonları toplama.</p>'+ (r.capacity.map(a=>row(a.name+(a.variant?' · '+a.variant:''),invNum(a.portions)+' porsiyon · '+invMoney(a.cost)+' / porsiyon')).join('')||'<p>Önce bir reçete tanımla.</p>'));
+    msg.textContent=success;
+    const f=$('ops-entry');if(!f)return;
+    const a=f.elements,warning=f.querySelector('span[role]');
+    let request=crypto.randomUUID();
+    a.kind.onchange=()=>{
+     const buy=a.kind.value==='buy';$('ops-label').textContent=buy?'Tedarikçi':'Gider adı';
+     $('ops-buy').hidden=!buy;a.material.required=a.qty.required=buy;a.party.value='';a.party.setAttribute('list',buy?'ops-parties':'')
+    };
+    f.onsubmit=async e=>{
+     e.preventDefault();if(busy||id!==seq)return;
+     const op=a.kind.value,m=inv.materials[a.material.value],data={label:a.party.value.trim(),ref:a.ref.value.trim(),amount:+a.amount.value,request};
+     if(op==='buy')Object.assign(data,{material:m.id,qty:+a.qty.value,rev:m.rev});
+     if(!confirm(data.label+' · '+data.ref+' · '+invMoney(data.amount)+(op==='buy'?' · '+m.name+' +'+data.qty+' '+m.unit:' gider')+' kaydedilsin mi?'))return;
+     lock(true);warning.textContent='Kaydediliyor…';
+     try{
+      const result=await call(op,data);if(id!==seq)return;
+      if(!result?.saved)throw Error();
+      busy=false;box.scrollTop=0;loadInventory(true);await load(result.duplicate?'Kayıt zaten mevcut.':'Kayıt tamamlandı.')
+     }catch(e){if(id===seq){lock(false);warning.textContent=explain(e)}}
+    }
+   }catch(e){if(id===seq)msg.textContent=success+' Rapor alınamadı. Yeniden dene.'}finally{if(id===seq)lock(false)}
+  }
+  month.onchange=()=>load();$('ops-refresh').onclick=()=>load();load()
+ });
+ return clear;
+})();
+function localLogout(){epoch++;clearOps();clearSafety();platform.reset();catalog.reset();identity.reset();recovery?.clear();refreshTokenPromise=null;refreshing=null;historySeq++;reportSeq++;resetInventory();resetStaffAdmin();resetAnalytics();resetPromo();session=null;clearInterval(poll);poll=null;seen=null;seenRequests=null;requests=[];lastRequestSig='';resolving.clear();stationTickets=[];stationOK=false;stationClock=0;stationSig='';stationBusy.clear();seenLate=null;setPrepFocus(false);soundEnabled=false;$('sound').setAttribute('aria-pressed','false');$('sound').querySelector('span').textContent='Sesi aç';$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';if($('qr-dialog').open)$('qr-dialog').close();lastOrderSig='';lastTableSig='';bills=null;selectedTable=null;billDetail=null;billDetailSeq++;billDetailKey='';billListKey='';paymentContext=null;transferContext=null;billBusy=false;for(const id of ['payment-dialog','transfer-dialog','closed-dialog'])if($(id).open)$(id).close();orders=[];tables=[];products=[];summary=null;report=null;settings=null;qrTable=null;const canvas=$('qr-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);for(const id of ['metrics','recent-list','order-list','history-list','table-list','floor-list','bill-metrics','bill-panel','closed-bills','closed-detail','request-list','prep-board','prep-metrics','report-metrics','top-products','product-list','payment-context','transfer-context','transfer-target'])$(id)?.replaceChildren();document.title=BBBrand.name+' · Yönetim Paneli'}
 $('logout').onclick=async()=>{const token=session?.access_token;localLogout();$('login-msg').textContent='Çıkış yapıldı.';if(token)try{await B.request('/auth/v1/logout?scope=local',{method:'POST',auth:token})}catch{}};
 $('login-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter||e.target.querySelector('button'),my=++epoch;b.disabled=true;$('login-msg').textContent='Doğrulanıyor…';try{const a=await B.login($('email').value.trim(),$('password').value);if(my!==epoch)return;setSession(a);$('password').value='';if(await B.rpc('bb_is_admin',{},session.access_token)!==true)throw Error('Bu hesap yönetici olarak yetkilendirilmemiş.');if(my!==epoch)return;if(!B.tenant)platform.probe();$('login').hidden=true;$('dashboard').hidden=false;$('login-msg').textContent='';if(['#bar','#mutfak','#hazirlik'].includes(location.hash)){stationMode=location.hash==='#bar'?'bar':location.hash==='#mutfak'?'kitchen':'all';go('prep')}else go('overview');connection('Bağlanıyor','wait');await refreshAll(false);if(my===epoch&&session)poll=setInterval(()=>{if((!document.hidden||soundEnabled)&&session)refreshLive()},10000)}catch(e){if(my===epoch){localLogout();$('login-msg').textContent='Giriş yapılamadı. '+friendly(e)}}finally{b.disabled=false}};
 async function refreshSettingsProducts(){const my=epoch;const [p,s]=await Promise.all([rpc('bb_admin_catalog',{op:'list',data:{}}),api('bb_settings?id=eq.1&select=*')]);if(my!==epoch)return;products=p.products;settings=s[0];catalog.load(p);renderSettings();renderLivePill();invLast=0;if(tab==='campaigns'&&promoData)renderPromo()}
