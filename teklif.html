@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src https://patyfnlzohfciaiwsyts.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Dijital teklif</title>
+<style>
+:root{font:16px/1.54 system-ui,sans-serif;color:#192e29;background:#f4f5f1;--green:#116454;--muted:#526963;--rule:#dce4de}
+*{box-sizing:border-box}
+body{margin:0;border-top:5px solid var(--accent,#f85b2a);min-height:100vh}
+header,main,footer{width:min(810px,92%);margin:auto}
+header,footer,.line,.actions,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:26px 0}
+.brand{font-size:1.48rem;font-weight:800;letter-spacing:-.05em;gap:6px}
+header small,.tag{color:var(--green);font-weight:750;font-size:.78rem;letter-spacing:.08em}
+main,dialog{background:#fff;border:1px solid var(--rule);border-radius:24px;box-shadow:0 10px 30px #13291d0a;padding:clamp(18px,4vw,36px);overflow-wrap:anywhere}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.55rem,4vw,2.05rem);line-height:1.22;letter-spacing:-.035em;margin:8px 0 12px}
+h2{font-size:1.15rem;margin-bottom:10px}
+p,footer,small{color:var(--muted);font-size:.91rem}
+footer{padding:20px 0 36px;font-size:.83rem}
+a{color:var(--green)}
+button{font:inherit;font-size:.93rem;font-weight:660;cursor:pointer;background:#fff;border:1px solid #becec8;color:#23433a;border-radius:12px;padding:12px 18px}
+button:hover{border-color:var(--green)}
+button:focus-visible{outline:3px solid #f85b2a;outline-offset:3px}
+button:disabled{opacity:.55;cursor:wait}
+.primary{background:var(--green);border-color:var(--green);color:white}
+.primary:hover{background:#0b4d41}
+.hero{margin:23px 0 10px;background:#162d26;color:white;border-radius:17px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;border-left:5px solid var(--accent)}
+.hero small{color:#badfce;font-size:.82rem;display:block}
+.hero strong{font-size:1.48rem;letter-spacing:-.03em}
+.hero b{font-size:1.75rem;letter-spacing:-.04em}
+.hero .amount{text-align:right}
+.price{padding:10px 0;border-bottom:1px solid var(--rule);font-size:.91rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;padding:0;list-style:none}
+li{display:flex;gap:9px;align-items:baseline;font-size:.92rem}
+li::before{content:'✓';color:var(--green);font-weight:bold}
+section{margin-top:26px}
+.actions{justify-content:flex-end;margin-top:20px}
+.notice{background:#eff6f1;padding:17px;border-radius:14px;margin-top:22px}
+.notice h2{color:var(--green)}
+[data-op=decline],.reject{color:#9a382b}
+button[data-op=pdf]{margin-right:auto}
+#alert:not(:empty){color:#943528;background:#fff1ea;padding:12px;border-radius:10px;margin-top:14px}
+dialog{color:inherit;width:min(92%,440px);padding:24px}
+dialog::backdrop{background:#10221da8}
+dialog p{margin-top:12px}
+#demo:not(:empty){font-size:.86rem;padding:10px 14px;border-radius:12px;background:#ffeadb;color:#7b381a;margin-bottom:18px}
+@media(max-width:580px){header{padding:16px 0}.brand{font-size:1.22rem}.brand img{width:28px}.grid{grid-template-columns:1fr}.hero{padding:16px;gap:9px}.hero .amount{text-align:left;width:100%}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions button{padding:11px 6px}button[data-op=pdf],.actions button:only-child{grid-column:1/-1;width:100%}.line{gap:5px}.price{font-size:.86rem}header small{font-size:.68rem}footer{gap:6px}main{border-radius:17px}}
+</style>
+<script defer src="marka.js?v=220"></script>
+<script defer src="backend.js?v=28"></script>
+<script defer src="yanit.js?v=221"></script>
+</head>
+<body>
+<header><div class="brand"><img data-mark alt="" width="35" height="30"><span data-brand></span></div><small>DİJİTAL TEKLİF</small></header>
+<main><div id="demo"></div><div id="content"><h1>Teklifiniz</h1><p>Teklifi açmak için JavaScript gerekiyor.</p></div><p id="alert" role="alert"></p></main>
+<footer><span>Teklifle ilgili sorularınız için</span><a data-email></a></footer>
+<dialog aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="summary"></p><p>Yanıtınız kaydedildikten sonra değiştirilemez. Otomatik ödeme alınmaz ve abonelik başlamaz.</p><div class="actions"><button id="cancel" autofocus>Vazgeç</button><button id="decide" class="primary">Onayla</button></div></dialog>
+</body></html>

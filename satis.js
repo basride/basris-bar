@@ -111,6 +111,46 @@ window.setupSales=({$,rpc,epoch,E,plans,money,date,canView,prepare})=>{
   const last=h.at(-1)?.revision;
   $('sales-more').hidden=!(last>1);$('sales-more').dataset.before=last||0;
  }
+ function shareLink(key){
+  if(!/^[a-f0-9]{64}$/.test(key))return;
+  const u=new URL('teklif.html',location.href);u.hash=key;
+  const field=$('dq-url');field.value=u.href;$('dq-share').hidden=false;
+  field.focus();field.select();
+ }
+ function showLinks(r,page=0){
+  const area=$('dq-list');if(!area||!Array.isArray(r.items))return;
+  const rows=r.items.slice(0,5).map(q=>{
+   const expired=q.valid_until<r.today,off=!!q.revoked;
+   const status=q.decision==='accepted'?'Kabul edildi':q.decision==='declined'?'Reddedildi':off?'İptal edildi':expired?'Süresi doldu':q.views?'Görüntülendi':'Yanıt bekleniyor';
+   const active=!expired&&!off;
+   return '<article><div class="sl-line"><strong>'+E(q.code)+'</strong><b class="'+(q.decision==='accepted'?'sl-green':'sl-gold')+'">'+status+'</b></div>'+
+    '<small>'+E(plans[q.plan])+' · '+money(q.net/100)+' / ay · Son gün '+date(q.valid_until)+'</small>'+
+    '<small>'+q.views+' görüntüleme'+(q.last_view?' · Son açılış '+stamp(q.last_view):'')+'</small>'+
+    (q.decided?'<small>Yanıt '+stamp(q.decided)+(off?' · Bağlantı kapalı':expired?' · Süre doldu':'')+'</small>':'')+
+    (active?'<div class="sl-actions" data-dqid="'+E(q.id)+'">'+(!q.decision?btn('dq-link','Bağlantıyı göster'):'')+btn('dq-revoke','Bağlantıyı kapat')+'</div>':'')+'</article>';
+  }).join('');
+  area.innerHTML=(rows||'<small>Henüz bağlantı oluşturulmadı.</small>')+
+   '<div class="sl-actions" data-page="'+page+'">'+(page?btn('dq-prev','‹ Önceki'):'')+(r.items.length>5?btn('dq-next','Sonraki ›'):'')+'</div>';
+  $('dq-share').hidden=true;$('dq-url').value='';
+  if(r.token)shareLink(r.token);
+  if(r.revision!==record.revision)tell('Kart değişti. Güncel aşamayı görmek için kartı yeniden yükleyin.');
+ }
+ async function digital(op,extra={}){
+  if(!record?.revision||demo||busy||!canView()||!box.open)return;
+  const ep=epoch(),id=++seq,lead=record.id;
+  const valid=()=>id===seq&&ep===epoch()&&canView()&&box.open&&record?.id===lead;
+  busy=true;root.inert=true;tell('Teklif kontrol ediliyor…');
+  try{
+   const r=await rpc('bb_quote_admin',{op,data:{lead,revision:record.revision,...extra}});
+   if(!valid())return;
+   root.inert=false;tell('');
+   if(op==='link'){shareLink(r.token);return}
+   if(r.card){today=r.today;edit(r.card);tell(op==='issue'?'Bağlantı hazır. Yalnızca yetkili alıcıyla paylaşın.':'Bağlantı kapatıldı.')}
+   showLinks(r,extra.page);
+  }catch(err){
+   if(valid())tell(({SALE_CHANGED:'Kart değişti. Kartı yeniden yükleyin.',QUOTE_MISSING:'Bağlantı artık geçerli değil. Teklifleri yenileyin.',INVALID_QUOTE:'Teklif tarihi veya tutarı geçersiz. Kartı yenileyip tekrar deneyin.'})[err.message]||'İşlem doğrulanamadı. Tekrar denemeden önce kartı yeniden yükleyin.');
+  }finally{if(valid()){root.inert=false;busy=false}}
+ }
  function edit(doc){
   const x=record=doc?.lead||{id:crypto.randomUUID(),revision:0,business:'',contact:'',plan:'',stage:'new'};
   const won=x.stage==='won'&&!demo;
@@ -126,6 +166,9 @@ window.setupSales=({$,rpc,epoch,E,plans,money,date,canView,prepare})=>{
     '<label class="sl-wide">Yeni görüşme notu<textarea rows="3" name="note" maxlength="1500" placeholder="Neler konuşuldu? Sonraki adım ne?"></textarea></label>'+
     '<small class="sl-wide" id="sales-tip"></small><div class="sl-actions sl-wide"><button class="primary" type="submit">'+(demo?'Örneği güncelle':'Kaydet')+'</button></div></div></form>'+
    '<div>'+(won?'<div class="sl-demo">İşletme adı kurulum formuna aktarılır. Hesap açılmaz ve ödeme alınmaz.<br>'+btn('prepare','İşletme formunu hazırla')+'</div>':'')+
+    (x.revision&&!demo?'<div class="dq-intro"><div class="sl-line"><strong>Dijital teklifler</strong>'+btn('dq-list','Bağlantıları gör')+'</div>'+
+     '<div id="dq-share" hidden><label>Yalnızca yetkili alıcıyla paylaşın<input id="dq-url" type="text" readonly></label>'+btn('dq-copy','Bağlantıyı kopyala','primary')+'</div>'+
+     '<div id="dq-list"></div>'+btn('dq-reload','Kartı yeniden yükle')+'</div>':'')+
     '<h4>Görüşme geçmişi</h4>'+(doc?'':'<p class="sl-hint">Kaydettiğiniz notlar ve teklifler burada tarih sırasıyla görünür. Şifre veya kart bilgisi eklemeyin.</p>')+
     '<ol id="sales-events"></ol><button type="button" id="sales-more" hidden data-sales="more">Önceki kayıtlar</button></div></div>');
   const form=$('sales-edit'),el=form.elements;
@@ -166,7 +209,8 @@ window.setupSales=({$,rpc,epoch,E,plans,money,date,canView,prepare})=>{
     const form=$('sales-edit'),el=form.elements;
     const business=el.business.value.trim();
     if(business.length<2){tell('Önce işletme adını girin.');el.business.focus();return}
-    quote.open({business,plan:el.plan.value,amount:el.amount.value,today,sample:!!demo},(plan,net,line)=>{
+    const issue=record.revision&&!demo&&!dirty&&!end(record.stage)?data=>digital('issue',data):null;
+    quote.open({business,issue,plan:el.plan.value,amount:el.amount.value,today,sample:!!demo},(plan,net,line)=>{
      if(!canView()||!box.open||!form.isConnected)return false;
      const notes=[el.note.value.trim(),line].filter(Boolean).join('\n');
      if(notes.length>el.note.maxLength)return false;
@@ -174,6 +218,20 @@ window.setupSales=({$,rpc,epoch,E,plans,money,date,canView,prepare})=>{
      dirty=true;tell('Paket, net tutar ve teklif özeti karta aktarıldı. Kalıcı olması için kartı kaydedin.');
      return true;
     });break;
+   }
+   case 'dq-list':digital('list');break;
+   case 'dq-prev':case 'dq-next':digital('list',{page:Number(b.parentElement.dataset.page)+(b.dataset.sales==='dq-prev'?-1:1)});break;
+   case 'dq-reload':if(!demo&&leave())call('view',{id:record.id},r=>{edit(r);queueMicrotask(()=>digital('list'))});break;
+   case 'dq-link':digital('link',{id:b.parentElement.dataset.dqid});break;
+   case 'dq-revoke':
+    if(dirty){tell('Önce karttaki değişiklikleri kaydedin.');return}
+    if(confirm('Bu bağlantı kapatılsın mı? Yanıt bekleyen kart Görüşülüyor aşamasına döner. Önceki yanıtlar korunur.'))digital('revoke',{id:b.parentElement.dataset.dqid});
+    break;
+   case 'dq-copy':{
+    const input=$('dq-url');input.select();
+    const later=t=>{if(input.isConnected&&box.open)tell(t)};
+    if(navigator.clipboard)navigator.clipboard.writeText(input.value).then(()=>later('Bağlantı kopyalandı.'),()=>later('Seçili bağlantıyı elle kopyalayın.'));
+    else later('Seçili bağlantıyı elle kopyalayın.');break;
    }
    case 'prepare':
     if(demo||record?.stage!=='won')return;
