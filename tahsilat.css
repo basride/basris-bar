@@ -29,3 +29,31 @@
 #cm [hidden]{display:none!important}
 @media(min-width:720px){#cm .cm-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:530px){#cm .cm-grid{grid-template-columns:minmax(0,1fr)}#cm .cm-stats{gap:6px}#cm .cm-stats>div{padding:10px}#cm button{font-size:13px;padding:10px}#cm .ob-line{gap:8px}}
+
+/* Service rehearsal and pilot review */
+#rv-open{background:linear-gradient(112deg,#1a302f,#19232c);border-color:#31534d}
+#rv-open span:last-child,#rv-open b{color:#89e2bf}
+#rehearsal{width:min(540px,94vw);padding:clamp(15px,3vw,25px);overflow-wrap:anywhere}
+#rehearsal header,#rehearsal .rv-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#rehearsal header small{font-size:11px;font-weight:750;letter-spacing:.13em;color:#89e2bf}
+#rehearsal h2{margin:5px 0;font-size:clamp(21px,5vw,27px);line-height:1.1}
+#rehearsal p{color:var(--muted);font-size:14px;line-height:1.55;margin:12px 0}
+#rehearsal h3{margin:14px 0;font-size:19px;outline:none}
+#rehearsal h4{margin:0 0 10px}
+#rehearsal label{display:grid;gap:6px;margin:14px 0;font-size:14px}
+#rehearsal :is(select,input){width:100%;min-width:0;max-width:100%;font-size:16px}
+#rehearsal section{margin:12px 0;background:var(--bg);padding:16px;border-radius:12px}
+#rv-body button{width:100%;margin-top:10px;min-height:44px}
+#rehearsal .rv-line{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+#rehearsal .rv-line strong{flex-shrink:0}
+#rehearsal button[data-minus]{margin:0 0 0 6px;padding:5px;width:38px;min-height:38px;font-size:18px}
+.rv-track,.pv-filters,.pv-checks{display:flex;flex-wrap:wrap;gap:7px}
+.rv-track i{height:4px;flex:1;border-radius:3px;background:#42444d}
+.rv-track i.on{background:#89e2bf}
+.rv-meta,.pv-next{padding:13px 15px;background:#17312c;color:#91e8c9;border-radius:12px;font-size:14px;font-weight:600}
+#cm .pv-filters [aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#352e22}
+#cm .pv-checks span{font-size:13px;padding:8px;background:var(--bg);border-radius:8px;flex:1 1 175px}
+.pv-ok{color:#89e2bf}
+#cm .pv-detail p{line-height:1.6}
+.pv-next{margin-top:15px;background:#342d22;color:#f4c879}
+#pv-panel .ob-line>span{flex:1 1 205px}
