@@ -287,7 +287,95 @@ function workbook(sheets){
  });
  return clear;
 })();
-function localLogout(){epoch++;clearOps();clearSafety();platform.reset();catalog.reset();identity.reset();recovery?.clear();refreshTokenPromise=null;refreshing=null;historySeq++;reportSeq++;resetInventory();resetStaffAdmin();resetAnalytics();resetPromo();session=null;clearInterval(poll);poll=null;seen=null;seenRequests=null;requests=[];lastRequestSig='';resolving.clear();stationTickets=[];stationOK=false;stationClock=0;stationSig='';stationBusy.clear();seenLate=null;setPrepFocus(false);soundEnabled=false;$('sound').setAttribute('aria-pressed','false');$('sound').querySelector('span').textContent='Sesi aç';$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';if($('qr-dialog').open)$('qr-dialog').close();lastOrderSig='';lastTableSig='';bills=null;selectedTable=null;billDetail=null;billDetailSeq++;billDetailKey='';billListKey='';paymentContext=null;transferContext=null;billBusy=false;for(const id of ['payment-dialog','transfer-dialog','closed-dialog'])if($(id).open)$(id).close();orders=[];tables=[];products=[];summary=null;report=null;settings=null;qrTable=null;const canvas=$('qr-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);for(const id of ['metrics','recent-list','order-list','history-list','table-list','floor-list','bill-metrics','bill-panel','closed-bills','closed-detail','request-list','prep-board','prep-metrics','report-metrics','top-products','product-list','payment-context','transfer-context','transfer-target'])$(id)?.replaceChildren();document.title=BBBrand.name+' · Yönetim Paneli'}
+// v2.42
+const clearService=(()=>{
+const d=document.createElement('dialog'),css=document.createElement('style');
+d.id='svc';d.className='bill-dialog';d.setAttribute('aria-labelledby','sv-title');
+css.textContent='#svc{width:min(710px,94vw);overflow-wrap:anywhere}#svc .ob-line,#svc p{margin:12px 0}#svc .card{padding:14px;margin:10px 0}#svc label{display:grid;gap:5px;min-width:0;flex:1 1 135px;color:var(--muted)}#svc input,#svc select{width:100%;min-width:0}#svc button{max-width:100%}#sv-msg,#svc output{color:var(--gold);font-weight:bold}#sv-map{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}#sv-map button{cursor:grab;padding:20px 8px}';
+document.head.append(css);document.body.append(d);
+let order=[],seq=0,busy=false,planSeq=0;
+const call=(op,data={})=>rpc('bb_service',{op,data});
+const btn=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b};
+const opts=a=>a.map(([v,t])=>'<option value="'+E(v)+'">'+E(t)+'</option>').join('');
+const line=s=>'<div class="ob-line">'+s+'</div>';
+const card=s=>'<div class="card">'+s+'</div>';
+const submit=t=>'<button class="primary">'+t+'</button>';
+const msg=t=>{$('sv-msg').textContent=t;$('sv-msg').scrollIntoView({block:'nearest'})};
+function open(title,html){
+ d.innerHTML=line('<h2 id="sv-title">'+title+'</h2><button id="sv-x">Kapat</button>')+'<section id="sv-body">'+html+'</section><p role="status" id="sv-msg"></p>';
+ $('sv-x').onclick=()=>d.close();if(!d.open)d.showModal();d.scrollTop=0
+}
+async function run(fn){
+ if(busy)return;
+ busy=true;const s=++seq;
+ const wait=async(...args)=>{d.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);let r=await call(...args);if(seq!==s)throw Error();return r};
+ try{await fn(wait)}catch(e){if(s===seq)msg(({OVERLAP:'Bu saat aralığında başka bir kayıt var.',STALE_PLAN:'Plan değişti. Kapatıp yeniden açın.',CHECK_BALANCE:'Bakiye yetersiz veya değişti. Tekrar sorgulayın.',DUPLICATE_ROW:'Bu işlem veya adisyon zaten kaydedilmiş.',BILL_CHANGED:'Adisyon değişti. Kapatıp tekrar kontrol edin.',BAD_INPUT:'Bilgileri kontrol edin.'})[e.message]||'İşlem doğrulanamadı. Tekrar denemeden önce kayıtları kontrol edin.')}
+ finally{if(s===seq){busy=false;d.querySelectorAll('button,input,select').forEach(x=>x.disabled=false)}}
+}
+d.oncancel=e=>{if(busy)e.preventDefault()};
+function schedule(kind,day=isoDay(),saved=false){
+ const book=kind==='book';
+ open(book?'Rezervasyonlar':'Vardiya planı','Yükleniyor…');
+ run(async wait=>{
+ const a=await wait('day',{day}),items=a.slots.filter(x=>x.kind===kind);
+ const choices=book?tables.filter(t=>t.active).map(t=>[t.table_no,'Masa '+t.table_no]):a.members.map(m=>[m.id,m.name]);
+ const span=x=>E(time(x.start))+' → '+(x.end?E(time(x.end)):'Devam ediyor');
+ $('sv-body').innerHTML=line('<label>Gün · İstanbul<input type="date" id="sv-day" value="'+E(day)+'"></label><b>'+items.length+' kayıt</b>')+
+ (choices.length?card('<form id="sv-new">'+line('<label>'+(book?'Masa':'Personel')+'<select name="key">'+opts(choices)+'</select></label>'+(book?'<label>Rezervasyon adı / kodu<input name="name" maxlength="50" required></label><label>Kişi<input name="guests" type="number" min="1" max="99" value="2" required></label>':''))+line('<label>Başlangıç<input name="at" type="time" required value="18:00"></label><label>Süre (dk)<input name="minutes" type="number" min="15" max="'+(book?480:960)+'" value="'+(book?90:480)+'" required></label>')+submit(book?'Rezervasyon ekle':'Vardiya ekle')+'</form>'):'<p>Aktif '+(book?'masa':'personel')+' bulunamadı.</p>')+
+ '<p class="muted">'+(book?'Rezervasyon, masayı siparişe kapatmaz.':'Plan, personelin giriş ve çıkış kayıtlarını değiştirmez.')+'</p>'+
+ items.map(x=>card('<strong>'+(book?'Masa '+E(x.key)+' · '+E(x.guests)+' kişi · ':'')+E(x.name)+'</strong><p>'+span(x)+'</p>'+(x.state==='arrived'?'Geldi':line((book?'<button data-sv="arrived" value="'+E(x.id)+'">Geldi</button>':'')+'<button data-sv="cancel" value="'+E(x.id)+'">İptal et</button>')))).join('')+
+ (book?'':'<h3>Gerçekleşen vardiyalar</h3>'+(a.actual.map(x=>card(E(x.name)+' · '+span(x))).join('')||'Giriş kaydı yok.'));
+ $('sv-day').onchange=e=>e.target.value?schedule(kind,e.target.value):e.target.value=day;
+ const save=(op,data)=>run(async w=>{await w(op,data);busy=false;schedule(kind,day,true)});
+ if($('sv-new'))$('sv-new').onsubmit=e=>{e.preventDefault();save(kind,{day,...Object.fromEntries(new FormData(e.target))})};
+ d.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{if(confirm(b.textContent+' işlemi onaylansın mı?'))save(b.dataset.sv,{id:b.value})});
+ if(saved)msg('Plan güncellendi.')
+ })
+}
+function apply(){for(const b of $('floor-list').children){const i=order.indexOf(+b.dataset.floor);b.style.order=i<0?order.length:i}}
+new MutationObserver(apply).observe($('floor-list'),{childList:true});
+new MutationObserver(async()=>{if(!$('tables').hidden&&session){const n=++planSeq;try{const r=await call('plan');if(n===planSeq&&r.layout){order=r.layout;apply()}}catch{notice('Masa sırası alınamadı.')}}}).observe($('tables'),{attributes:true,attributeFilter:['hidden']});
+function layout(){
+ open('Masa planı','Yükleniyor…');
+ run(async wait=>{
+ const r=await wait('plan'),all=tables.map(t=>t.table_no),a=r.layout.filter(x=>all.includes(x)).concat(all.filter(x=>!r.layout.includes(x)));
+ $('sv-body').innerHTML='<p>Sürükleyin veya yer değiştirecek iki masaya dokunun. Masa numaraları ve adisyonlar korunur.</p><div id="sv-map"></div><p><button class="primary" id="sv-save">Sırayı kaydet</button></p>';
+ let pick=-1;
+ const swap=i=>{if(pick>=0){[a[i],a[pick]]=[a[pick],a[i]];pick=-1}else pick=i;draw()};
+ function draw(){$('sv-map').replaceChildren(...a.map((t,i)=>{const b=btn('Masa '+t,()=>swap(i));b.draggable=true;b.className=i===pick?'primary':'';b.ondragstart=e=>{pick=i;e.dataTransfer.setData('text/plain',String(t))};b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();if(pick>=0)swap(i)};return b}))}
+ draw();$('sv-save').onclick=()=>run(async w=>{const v=await w('layout',{layout:a,rev:r.rev});planSeq++;order=v.layout;apply();d.close();notice('Masa planı kaydedildi.')})
+ })
+}
+function loyalty(){
+ open('Sadakat puanları','<p>Ödenen her tam 100 ₺ için 1 puan. Her adisyon bir kez kullanılır. Hediye teslimini elle kaydedin.</p><form id="sv-query">'+line('<label>Üye kodu · 4–24 karakter<input name="code" placeholder="Örn. MV-1042" pattern="[a-zA-Z0-9\\-]{4,24}" required></label>'+submit('Sorgula'))+'</form><div id="sv-points"></div>');
+ const q=$('sv-query');
+ q.oninput=()=>{$('sv-points').innerHTML=''};
+ q.onsubmit=e=>{e.preventDefault();const code=q.elements.code.value.toUpperCase();
+ function load(op,data){run(async w=>{
+ const r=await w(op,{code,...data}),closed=(bills?.closed||[]).filter(b=>b.paid>=100);
+ $('sv-points').innerHTML=card('<h3>'+E(code)+' · '+num(r.balance)+' puan</h3>'+(closed.length?'<form id="sv-earn">'+line('<label>Son kapanan adisyonlar<select name="id">'+opts(closed.map(b=>[b.id,'Masa '+b.table_no+' · '+time(b.closed_at)+' · '+billMoney(b.paid)+' · #'+billShort(b.id)]))+'</select></label>'+submit('Puan ekle'))+'</form>':'<p>Uygun adisyon yok.</p>')+(r.balance?'<form id="sv-use">'+line('<label>Kullanılacak puan<input type="number" min="1" max="'+r.balance+'" name="points" required></label>'+submit('Hediye ver'))+'</form>':''))+r.events.map(x=>line(E(time(x.created))+'<b>'+(x.points>0?'+':'')+num(x.points)+' puan</b>')).join('');
+ for(const f of [$('sv-earn'),$('sv-use')])if(f){const request=crypto.randomUUID();f.onsubmit=e=>{e.preventDefault();if(confirm(code+' için '+f.querySelector('button').textContent+' işlemi onaylansın mı?'))load(f.id==='sv-use'?'redeem':'earn',{request,balance:r.balance,...Object.fromEntries(new FormData(f))})}}
+ $('sv-msg').textContent=op==='balance'?'':'Puan kaydı güncellendi.'
+ })}
+ load('balance',{})}
+}
+function split(){
+ const c=paymentContext;if(!c||billBusy)return;
+ const cents=Math.round(c.due*100),n=Math.min(12,Math.max(2,Math.trunc(+$('split-count').value)));
+ if(cents<n)return alert('Kalan tutar yetersiz.');
+ open('Paylı ödeme',line('Masa '+c.table+' · '+n+' kişi<b>'+billMoney(c.due)+'</b>')+'<form id="sv-parts">'+Array.from({length:n},(_,i)=>line('<label>'+(i+1)+'. kişi · ₺<input type="number" min="0.01" step="0.01" required value="'+((Math.floor(cents/n)+(i<cents%n?1:0))/100).toFixed(2)+'"></label><label>Yöntem<select><option value="cash">Nakit</option><option value="card">Kart</option></select></label>')).join('')+'<output></output><p>Yalnızca alınan ödemeleri kaydedin. Karttan para çekilmez.</p>'+submit('Kaydet ve adisyonu kapat')+'</form>');
+ const f=$('sv-parts'),rows=()=>Array.from(f.querySelectorAll('input'),(x,i)=>({amount:+x.value,method:f.querySelectorAll('select')[i].value}));
+ f.oninput=()=>{const diff=cents-rows().reduce((s,p)=>s+Math.round(p.amount*100),0);f.querySelector('output').textContent=diff?(diff<0?'Fazla ':'Eksik ')+billMoney(Math.abs(diff)/100):'Toplam doğru';return diff};
+ f.oninput();f.onsubmit=e=>{e.preventDefault();if(f.oninput()||!confirm(billMoney(c.due)+' alındı ve adisyon kapatılsın mı?'))return;run(async w=>{await w('split',{id:c.id,table:c.table,due:c.due,parts:rows()});d.close();$('payment-dialog').close();paymentContext=null;await refreshLive(true);notice('Paylar kaydedildi. Adisyon kapandı.')})}
+}
+const bar=document.createElement('div');bar.className='ob-line';bar.style.margin='10px 0';
+bar.append(btn('Rezervasyonlar',()=>schedule('book')),btn('Masa planı',layout),btn('Sadakat puanları',loyalty));
+$('add-table').parentNode.after(bar);
+$('staff-add').before(btn('Vardiya planı',()=>schedule('shift')));
+$('split-calc').before(btn('Payları birlikte kaydet · 2–12 kişi',split));
+return ()=>{seq++;planSeq++;busy=false;order=[];d.close();d.innerHTML=''}
+})();
+function localLogout(){epoch++;clearService();clearOps();clearSafety();platform.reset();catalog.reset();identity.reset();recovery?.clear();refreshTokenPromise=null;refreshing=null;historySeq++;reportSeq++;resetInventory();resetStaffAdmin();resetAnalytics();resetPromo();session=null;clearInterval(poll);poll=null;seen=null;seenRequests=null;requests=[];lastRequestSig='';resolving.clear();stationTickets=[];stationOK=false;stationClock=0;stationSig='';stationBusy.clear();seenLate=null;setPrepFocus(false);soundEnabled=false;$('sound').setAttribute('aria-pressed','false');$('sound').querySelector('span').textContent='Sesi aç';$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';if($('qr-dialog').open)$('qr-dialog').close();lastOrderSig='';lastTableSig='';bills=null;selectedTable=null;billDetail=null;billDetailSeq++;billDetailKey='';billListKey='';paymentContext=null;transferContext=null;billBusy=false;for(const id of ['payment-dialog','transfer-dialog','closed-dialog'])if($(id).open)$(id).close();orders=[];tables=[];products=[];summary=null;report=null;settings=null;qrTable=null;const canvas=$('qr-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);for(const id of ['metrics','recent-list','order-list','history-list','table-list','floor-list','bill-metrics','bill-panel','closed-bills','closed-detail','request-list','prep-board','prep-metrics','report-metrics','top-products','product-list','payment-context','transfer-context','transfer-target'])$(id)?.replaceChildren();document.title=BBBrand.name+' · Yönetim Paneli'}
 $('logout').onclick=async()=>{const token=session?.access_token;localLogout();$('login-msg').textContent='Çıkış yapıldı.';if(token)try{await B.request('/auth/v1/logout?scope=local',{method:'POST',auth:token})}catch{}};
 $('login-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter||e.target.querySelector('button'),my=++epoch;b.disabled=true;$('login-msg').textContent='Doğrulanıyor…';try{const a=await B.login($('email').value.trim(),$('password').value);if(my!==epoch)return;setSession(a);$('password').value='';if(await B.rpc('bb_is_admin',{},session.access_token)!==true)throw Error('Bu hesap yönetici olarak yetkilendirilmemiş.');if(my!==epoch)return;if(!B.tenant)platform.probe();$('login').hidden=true;$('dashboard').hidden=false;$('login-msg').textContent='';if(['#bar','#mutfak','#hazirlik'].includes(location.hash)){stationMode=location.hash==='#bar'?'bar':location.hash==='#mutfak'?'kitchen':'all';go('prep')}else go('overview');connection('Bağlanıyor','wait');await refreshAll(false);if(my===epoch&&session)poll=setInterval(()=>{if((!document.hidden||soundEnabled)&&session)refreshLive()},10000)}catch(e){if(my===epoch){localLogout();$('login-msg').textContent='Giriş yapılamadı. '+friendly(e)}}finally{b.disabled=false}};
 async function refreshSettingsProducts(){const my=epoch;const [p,s]=await Promise.all([rpc('bb_admin_catalog',{op:'list',data:{}}),api('bb_settings?id=eq.1&select=*')]);if(my!==epoch)return;products=p.products;settings=s[0];catalog.load(p);renderSettings();renderLivePill();invLast=0;if(tab==='campaigns'&&promoData)renderPromo()}
