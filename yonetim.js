@@ -23,7 +23,75 @@ async function update(path,body){const rows=await api(path,{method:'PATCH',body,
 function friendly(e){return ({PLAN_REQUIRED:'Paketin bu özelliği kapsamıyor. Paneli yenileyin.',INVALID_STATUS_TRANSITION:'Sipariş başka bir cihazda değişmiş. Listeyi yenileyin.',FORBIDDEN:'Bu işlem için yetkiniz yok.',INVALID_RANGE:'Rapor tarih aralığı geçersiz.',INVALID_FILTER:'Filtreleri kontrol edin.',BILL_PENDING:'Ödeme kaydından önce siparişler servis edilmeli veya iptal edilmeli.',BILL_OPEN:'Açık adisyon kapanmadan masa boş yapılamaz.',BILL_CHANGED:'Adisyon başka bir işlemle değişti. Yenileyip tekrar deneyin.',BILL_CLOSED:'Adisyon zaten kapatılmış.',INVALID_PAYMENT:'Ödeme tutarı veya yöntemi geçersiz.',INVALID_TARGET:'Hedef masa boş ve aktif olmalı.',BILL_NOT_FOUND:'Adisyon bulunamadı.',STATION_CHANGED:'Hazırlık fişi başka bir cihazda değişti. Listeyi yenileyin.',STATION_WAITING:'Siparişin diğer bölümü henüz hazır değil.',INVALID_STATION_STEP:'Geçersiz hazırlık adımı.'})[e.message]||e.message||'Bağlantıyı kontrol edin.'}
 function fail(e){if(session)notice('İşlem tamamlanamadı: '+friendly(e),true)}
 const recovery=window.BBRecovery?.({rpc,refresh:refreshSettingsProducts,epoch:()=>epoch});
-function localLogout(){epoch++;platform.reset();catalog.reset();identity.reset();recovery?.clear();refreshTokenPromise=null;refreshing=null;historySeq++;reportSeq++;resetInventory();resetStaffAdmin();resetAnalytics();resetPromo();session=null;clearInterval(poll);poll=null;seen=null;seenRequests=null;requests=[];lastRequestSig='';resolving.clear();stationTickets=[];stationOK=false;stationClock=0;stationSig='';stationBusy.clear();seenLate=null;setPrepFocus(false);soundEnabled=false;$('sound').setAttribute('aria-pressed','false');$('sound').querySelector('span').textContent='Sesi aç';$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';if($('qr-dialog').open)$('qr-dialog').close();lastOrderSig='';lastTableSig='';bills=null;selectedTable=null;billDetail=null;billDetailSeq++;billDetailKey='';billListKey='';paymentContext=null;transferContext=null;billBusy=false;for(const id of ['payment-dialog','transfer-dialog','closed-dialog'])if($(id).open)$(id).close();orders=[];tables=[];products=[];summary=null;report=null;settings=null;qrTable=null;const canvas=$('qr-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);for(const id of ['metrics','recent-list','order-list','history-list','table-list','floor-list','bill-metrics','bill-panel','closed-bills','closed-detail','request-list','prep-board','prep-metrics','report-metrics','top-products','product-list','payment-context','transfer-context','transfer-target'])$(id)?.replaceChildren();document.title=BBBrand.name+' · Yönetim Paneli'}
+// v2.32 · Only aggregate diagnostics stay in memory for the current login.
+const clearSafety=(()=>{
+ let errors=0,last='',seq=0,busy=false;
+ const request=B.request,box=$('safe-box'),body=$('safe-body'),form=$('safe-form'),msg=$('safe-msg');
+ if(!box||!form||!$('safe-open'))return ()=>{};
+ const record=label=>{if(session){errors++;last=label+' · '+time(Date.now())}};
+ B.request=async(path,options)=>{
+  const ep=epoch;
+  try{return await request(path,options)}
+  catch(e){if(ep===epoch&&options?.auth&&path.startsWith('/rest/'))record('Veri isteği');throw e}
+ };
+ window.addEventListener('error',()=>record('Panel'));
+ window.addEventListener('unhandledrejection',()=>record('İşlem'));
+ window.addEventListener('offline',()=>record('Bağlantı'));
+ const labels={admins:'Yönetici',staff_members:'Personel',venues:'İşletme',restore_points:'Yedek',bb_settings:'Ayarlar',subscriptions:'Abonelik'};
+ const verbs={INSERT:'Eklendi',UPDATE:'Güncellendi',DELETE:'Silindi',initial:'İlk kopya',manual:'Elle oluşturuldu',restore:'Geri yükleme öncesi kopya',enabled:'Açıldı',disabled:'Kapatıldı',role:'Yetki düzenlendi'};
+ const tile=(title,value,warn)=>'<div style="padding:12px;background:var(--bg);border-radius:12px"><small class="muted">'+title+'</small><b style="font-size:16px;color:var(--'+(warn?'gold':'green')+')">'+E(value)+'</b></div>';
+ async function load(){
+  const my=++seq,start=performance.now();
+  body.textContent='Veritabanı kontrol ediliyor…';
+  try{
+   const d=await rpc('bb_safety_report',{});
+   if(my!==seq||!box.open)return;
+   if(!Array.isArray(d?.events)||!d.checked)throw Error();
+   const c=d.coverage,valid=d.valid===true,stale=d.late||!valid;
+   const status=!d.backup?'Yedek yok':!valid?'Kontrol başarısız':d.late?'7 günü geçti':'Güncel';
+   body.innerHTML='<div class="ob-grid">'+tile('Yanıt süresi',Math.round(performance.now()-start)+' ms',false)+tile('RLS açık',d.guarded+'/4 tablo',d.guarded!==4)+tile('Son yedek',status,stale)+tile('Oturum hatası',errors,errors)+'</div>'+
+    '<p class="muted">Kontrol · '+E(time(d.checked))+' · İstanbul<br>Menü, ayarlar, masa ve sipariş tablolarında satır güvenliği kontrol edilir.'+(last?'<br>Son hata · '+E(last):'')+'</p>'+
+    '<div class="card" style="padding:14px;margin:14px 0"><b>Bu işletmenin yedeği</b><p>'+(d.backup?E(time(d.backup))+' · '+(valid?'Boyut ve kayıt sayıları tutarlı.':'Boyut veya kayıt yapısı uyuşmuyor.'):'Henüz kayıtlı kopya yok.')+'</p>'+
+    (stale?'<p style="color:var(--gold)">Yedekleme ekranından yeni bir kopya oluştur.</p>':'')+
+    (c?'<p class="muted">Platform · '+E(c.total)+' aktif işletmenin '+E(c.late)+' tanesinde son 7 güne ait yedek yok.'+(c.oldest?.length?'<br>Öncelikli · '+E(c.oldest.join(', ')):'')+'</p>':'')+'</div>'+
+    '<div class="ob-line"><b>İşlem geçmişi</b><select aria-label="İşlem türü" style="max-width:100%"><option value="">Tüm işlemler</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></div><p class="muted">Son 60 kayıt · '+(c?'Tüm işletmeler':'Bu işletme')+'</p><div id="safe-list"></div>';
+   const filter=body.querySelector('select');
+   filter.onchange=()=>$('safe-list').innerHTML=d.events.filter(x=>!filter.value||x.area===filter.value).map(x=>'<div style="border-top:1px solid var(--line);padding:10px 0"><div class="ob-line"><b>'+E(labels[x.area])+' · '+E(verbs[x.kind]||verbs[x.op])+'</b><small>'+E(time(x.at))+'</small></div><small class="muted">'+E(x.venue||'—')+' · '+E(({self:'Sen',other:'Diğer hesap',system:'Sistem'})[x.who])+'</small></div>').join('')||'Henüz işlem yok.';
+   filter.onchange();
+  }catch{if(my===seq)body.textContent='Kontrol tamamlanamadı. Bağlantını ve yetkini kontrol edip yenile.'}
+ }
+ function clean(){seq++;box.querySelector('details').open=false;body.replaceChildren();form.reset();msg.textContent='';busy=false;form.querySelector('button').disabled=false}
+ $('safe-open').onclick=()=>{box.showModal();load()};
+ $('safe-refresh').onclick=load;
+ $('safe-close').onclick=()=>{if(!busy)box.close()};
+ box.oncancel=e=>{if(busy)e.preventDefault()};
+ box.onclose=clean;
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(!session||busy)return;
+  const ep=epoch,pw=$('safe-new').value,old=$('safe-old').value;
+  if(pw.trim().length<12||pw===old||pw!==$('safe-again').value){msg.textContent='En az 12 karakterli farklı bir şifre seç ve iki alana aynı şifreyi yaz.';return}
+  busy=true;form.querySelector('button').disabled=true;msg.textContent='Hesap doğrulanıyor…';
+  let fresh,changing=false;
+  try{
+   const token=await ensureSession();
+   const user=await B.request('/auth/v1/user',{auth:token});
+   if(ep!==epoch||!user?.id||!user.email_confirmed_at||!user.email)throw Error();
+   fresh=await B.login(user.email,old);
+   if(ep!==epoch||!fresh?.access_token||fresh.user?.id!==user.id)throw Error();
+   changing=true;
+   const changed=await B.request('/auth/v1/user',{method:'PUT',auth:fresh.access_token,body:{password:pw,current_password:old}});
+   if(changed?.id!==user.id)throw Error();
+   if(ep===epoch){localLogout();$('login-msg').textContent='Şifren değişti. Yeni şifrenle giriş yap.'}
+  }catch{if(ep===epoch)msg.textContent=changing?'Değişiklik doğrulanamadı. Yeniden giriş yaparak kontrol et.':'Hesap doğrulanamadı. Mevcut şifreni ve bağlantını kontrol et.'}
+  finally{
+   if(fresh?.access_token)B.request('/auth/v1/logout?scope=local',{method:'POST',auth:fresh.access_token}).catch(()=>{});
+   if(ep===epoch){busy=false;form.reset();form.querySelector('button').disabled=false}
+  }
+ };
+ return ()=>{if(box.open)box.close();clean();errors=0;last=''};
+})();
+function localLogout(){epoch++;clearSafety();platform.reset();catalog.reset();identity.reset();recovery?.clear();refreshTokenPromise=null;refreshing=null;historySeq++;reportSeq++;resetInventory();resetStaffAdmin();resetAnalytics();resetPromo();session=null;clearInterval(poll);poll=null;seen=null;seenRequests=null;requests=[];lastRequestSig='';resolving.clear();stationTickets=[];stationOK=false;stationClock=0;stationSig='';stationBusy.clear();seenLate=null;setPrepFocus(false);soundEnabled=false;$('sound').setAttribute('aria-pressed','false');$('sound').querySelector('span').textContent='Sesi aç';$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';if($('qr-dialog').open)$('qr-dialog').close();lastOrderSig='';lastTableSig='';bills=null;selectedTable=null;billDetail=null;billDetailSeq++;billDetailKey='';billListKey='';paymentContext=null;transferContext=null;billBusy=false;for(const id of ['payment-dialog','transfer-dialog','closed-dialog'])if($(id).open)$(id).close();orders=[];tables=[];products=[];summary=null;report=null;settings=null;qrTable=null;const canvas=$('qr-canvas');canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);for(const id of ['metrics','recent-list','order-list','history-list','table-list','floor-list','bill-metrics','bill-panel','closed-bills','closed-detail','request-list','prep-board','prep-metrics','report-metrics','top-products','product-list','payment-context','transfer-context','transfer-target'])$(id)?.replaceChildren();document.title=BBBrand.name+' · Yönetim Paneli'}
 $('logout').onclick=async()=>{const token=session?.access_token;localLogout();$('login-msg').textContent='Çıkış yapıldı.';if(token)try{await B.request('/auth/v1/logout?scope=local',{method:'POST',auth:token})}catch{}};
 $('login-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter||e.target.querySelector('button'),my=++epoch;b.disabled=true;$('login-msg').textContent='Doğrulanıyor…';try{const a=await B.login($('email').value.trim(),$('password').value);if(my!==epoch)return;setSession(a);$('password').value='';if(await B.rpc('bb_is_admin',{},session.access_token)!==true)throw Error('Bu hesap yönetici olarak yetkilendirilmemiş.');if(my!==epoch)return;if(!B.tenant)platform.probe();$('login').hidden=true;$('dashboard').hidden=false;$('login-msg').textContent='';if(['#bar','#mutfak','#hazirlik'].includes(location.hash)){stationMode=location.hash==='#bar'?'bar':location.hash==='#mutfak'?'kitchen':'all';go('prep')}else go('overview');connection('Bağlanıyor','wait');await refreshAll(false);if(my===epoch&&session)poll=setInterval(()=>{if((!document.hidden||soundEnabled)&&session)refreshLive()},10000)}catch(e){if(my===epoch){localLogout();$('login-msg').textContent='Giriş yapılamadı. '+friendly(e)}}finally{b.disabled=false}};
 async function refreshSettingsProducts(){const my=epoch;const [p,s]=await Promise.all([rpc('bb_admin_catalog',{op:'list',data:{}}),api('bb_settings?id=eq.1&select=*')]);if(my!==epoch)return;products=p.products;settings=s[0];catalog.load(p);renderSettings();renderLivePill();invLast=0;if(tab==='campaigns'&&promoData)renderPromo()}
