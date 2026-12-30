@@ -6,7 +6,7 @@
  const key='mv35:'+screen+':';
  const read=k=>{try{return BB.local.getItem(key+k)}catch{return null}};
  function save(k,v){try{BB.local.setItem(key+k,v)}catch{}}
- const tr=(s,en)=>root.lang==='en'?en:s;
+ const tr=(s,en)=>root.lang==='tr'?s:window.EKDIL?.[en]??en;
  const button=(name,parent)=>{
   const b=document.createElement('button');b.type='button';b.className=name;parent.append(b);return b
  };

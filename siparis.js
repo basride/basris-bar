@@ -10,7 +10,7 @@ function promoCurrent(s){
 }
 function promoAmount(s){return Math.round(sTut(s)*(promoCurrent(s)?.rate||0)/100)*s.n}
 const promoPrice=s=>sTut(s)-Math.round(sTut(s)*(promoCurrent(s)?.rate||0)/100);
-const promoLabel=()=>LANG==='en'?'Discount':'İndirim';
+const promoLabel=()=>LANG==='en'?EKD('Discount'):'İndirim';
 function promoLine(s){const c=promoCurrent(s);return c&&indirim(s)>0?'<small class="promo-line-label">'+kac(c.title)+' · %'+c.rate+'</small>':''}
 function promoCandidate(id,allowVirgin=false){
  if(!/^[ia][0-9]+$/.test(id))return null;const i=+id.slice(1);
@@ -22,9 +22,9 @@ function promoRender(){
  const cs=(window.BB?.ready&&window.BB?.promoReady?window.BB.promo?.campaigns||[]:[]),items=new Map();
  for(const c of cs)for(const id of c.product_ids){const s=promoCandidate(id,true);if(!s||!BB.available(id))continue;const winner=promoCurrent(s);if(winner&&winner.id!=='happy_hour'&&winner.id===c.id&&indirim(s)>0)items.set(id,{s,c:winner})}
  el.hidden=items.size===0;
- $('#promo-menu-list').innerHTML=[...items].map(([id,{s,c}])=>{const snack=s.a!==undefined,u=snack?S.atistirma[s.a]:U[s.i],image=snack?u[5]:u.kucuk||u.resim;return '<article class="promo-menu-card"><img src="'+kac(image)+'" alt="" loading="lazy"><div><small>'+kac(c.title)+' · %'+c.rate+'</small><h3>'+kac(sAd(s))+(s.tarif?' · '+T('Alkolsüz'):'')+'</h3><p><s>'+lira(sTut(s))+'</s> <strong>'+lira(promoPrice(s))+'</strong></p><small>'+kac(LANG==='en'?'Valid until ':'Bitiş: ')+kac(new Date(c.ends_at).toLocaleString(LANG==='en'?'en-GB':'tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}))+'</small></div><button type="button" class="dg" data-promo-add="'+id+'" aria-label="'+kac(T('Ekle')+' '+sAd(s))+'">+ '+T('Ekle')+'</button></article>'}).join('');
- $('#promo-menu-title').textContent=LANG==='en'?'Current offers':'Güncel kampanyalar';
- $('#promo-menu-note').textContent=LANG==='en'?'One discount per item; the highest eligible rate applies.':'Ürün başına en yüksek uygun indirim uygulanır; indirimler birleşmez.';
+ $('#promo-menu-list').innerHTML=[...items].map(([id,{s,c}])=>{const snack=s.a!==undefined,u=snack?S.atistirma[s.a]:U[s.i],image=snack?u[5]:u.kucuk||u.resim;return '<article class="promo-menu-card"><img src="'+kac(image)+'" alt="" loading="lazy"><div><small>'+kac(c.title)+' · %'+c.rate+'</small><h3>'+kac(sAd(s))+(s.tarif?' · '+T('Alkolsüz'):'')+'</h3><p><s>'+lira(sTut(s))+'</s> <strong>'+lira(promoPrice(s))+'</strong></p><small>'+kac(LANG==='en'?EKD('Valid until '):'Bitiş: ')+kac(new Date(c.ends_at).toLocaleString(LANG==='en'?'en-GB':'tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}))+'</small></div><button type="button" class="dg" data-promo-add="'+id+'" aria-label="'+kac(T('Ekle')+' '+sAd(s))+'">+ '+T('Ekle')+'</button></article>'}).join('');
+ $('#promo-menu-title').textContent=LANG==='en'?EKD('Current offers'):'Güncel kampanyalar';
+ $('#promo-menu-note').textContent=LANG==='en'?EKD('One discount per item; the highest eligible rate applies.'):'Ürün başına en yüksek uygun indirim uygulanır; indirimler birleşmez.';
 }
 
 /* İçecek paneli, menü ve sepet */
@@ -33,7 +33,7 @@ const optionId=s=>s.a!==undefined?'a'+s.a:'i'+s.i;
 const optionVersion=s=>BB.extraVersions?.[optionId(s)]||null;
 const optionRows=s=>s.a!==undefined?(S.atistirma[s.a][7]||[]):U[s.i].ekler;
 const staleExtras=s=>s.ekler?.length&&((s.extras_version||null)!==optionVersion(s)||s.ekler.some(j=>!optionRows(s)[j]));
-const reviewText=()=>LANG==='en'?'Options changed. Check your extras in Edit.':'Seçenekler değişti. Düzenle bölümünden ekstraları kontrol edin.';
+const reviewText=()=>LANG==='en'?EKD('Options changed. Check your extras in Edit.'):'Seçenekler değişti. Düzenle bölümünden ekstraları kontrol edin.';
 function cleanCartLine(s){
  if(staleExtras(s)){s.ekler=[];delete s.extras_version;s.reviewExtras=true}
  if(s.a===undefined)s.ekler??=[];
@@ -144,7 +144,7 @@ $('#cart-recommend').onclick=e=>{const b=e.target.closest('[data-rec]');if(!b)re
 function sepetYaz(){sakla('bar-sepet2',sepet);const totalCount=sepet.reduce((t,s)=>t+s.n,0);$('#say').textContent=totalCount;$('#cart-count').textContent=totalCount;
  $('#cart-meta').textContent=(masaGecerli()?T('Masa {}').replace('{}',masa):T('Masa seçilmedi'))+' · '+T('{} ürün').replace('{}',totalCount);
  const active=document.activeElement,dataset=active?.dataset||{},focusKey=['choice','extra','ingredient','n','t'].find(x=>dataset[x]!==undefined),opened=new Set($$('.cart-line details[open]').map(x=>+x.dataset.line));
- $('.sepet ul').innerHTML=sepet.map((s,j)=>`<li class="cart-line"><i style="--b1:${s.a!==undefined?RK[s.a%5]:U[s.i].renk[0]}">${s.a!==undefined?`<img class="fo" src="${S.atistirma[s.a][5]}" alt="">`:`<img src="${U[s.i].kucuk||U[s.i].resim}" alt="">`}</i><div class="cart-item-name"><b>${kac(sAd(s))}</b><p>${kac(anlat(s,S,T))}</p>${s.reviewExtras?`<p role="alert">${reviewText()}</p><button type="button" class="cart-remove" data-review="1" data-j="${j}">${LANG==='en'?'Continue without extras':'Ekstrasız devam et'}</button>`:''}${promoLine(s)}<button type="button" class="cart-remove" data-j="${j}" data-remove="1">${T('Kaldır')}</button></div><div class="cart-line-end"><b>${lira(sTut(s)*s.n-indirim(s))}</b><div class="ad"><button data-j="${j}" data-n="-1" aria-label="${kac(T('Azalt')+' '+sAd(s))}">−</button><output>${s.n}</output><button data-j="${j}" data-n="1" aria-label="${kac(T('Artır')+' '+sAd(s))}" ${s.n>=99?'disabled':''}>+</button></div></div><details class="cart-edit" data-line="${j}" ${opened.has(j)||dataset.j==j&&['choice','extra','ingredient','t'].includes(focusKey)?'open':''}><summary>${T('Düzenle')}</summary><div class="cart-edit-body">${cartEdit(s,j)}<div class="nt" role="group" aria-label="${T('Hızlı not')}">${notL(s,S).map((x,k)=>s.a===undefined&&k===0&&U[s.i].buzsuz?'':`<button type="button" data-j="${j}" data-t="${k}" aria-pressed="${(s.not||[]).includes(k)}">${kac(x)}</button>`).join('')}</div><input type="text" class="kimin-in" data-j="${j}" maxlength="20" aria-label="${T('Kimin için? (ör. Ali)')}" placeholder="${T('Kimin için? (ör. Ali)')}" value="${kac(s.kimin||'')}"></div></details></li>`).join('');
+ $('.sepet ul').innerHTML=sepet.map((s,j)=>`<li class="cart-line"><i style="--b1:${s.a!==undefined?RK[s.a%5]:U[s.i].renk[0]}">${s.a!==undefined?`<img class="fo" src="${S.atistirma[s.a][5]}" alt="">`:`<img src="${U[s.i].kucuk||U[s.i].resim}" alt="">`}</i><div class="cart-item-name"><b>${kac(sAd(s))}</b><p>${kac(anlat(s,S,T))}</p>${s.reviewExtras?`<p role="alert">${reviewText()}</p><button type="button" class="cart-remove" data-review="1" data-j="${j}">${LANG==='en'?EKD('Continue without extras'):'Ekstrasız devam et'}</button>`:''}${promoLine(s)}<button type="button" class="cart-remove" data-j="${j}" data-remove="1">${T('Kaldır')}</button></div><div class="cart-line-end"><b>${lira(sTut(s)*s.n-indirim(s))}</b><div class="ad"><button data-j="${j}" data-n="-1" aria-label="${kac(T('Azalt')+' '+sAd(s))}">−</button><output>${s.n}</output><button data-j="${j}" data-n="1" aria-label="${kac(T('Artır')+' '+sAd(s))}" ${s.n>=99?'disabled':''}>+</button></div></div><details class="cart-edit" data-line="${j}" ${opened.has(j)||dataset.j==j&&['choice','extra','ingredient','t'].includes(focusKey)?'open':''}><summary>${T('Düzenle')}</summary><div class="cart-edit-body">${cartEdit(s,j)}<div class="nt" role="group" aria-label="${T('Hızlı not')}">${notL(s,S).map((x,k)=>s.a===undefined&&k===0&&U[s.i].buzsuz?'':`<button type="button" data-j="${j}" data-t="${k}" aria-pressed="${(s.not||[]).includes(k)}">${kac(x)}</button>`).join('')}</div><input type="text" class="kimin-in" data-j="${j}" maxlength="20" aria-label="${T('Kimin için? (ör. Ali)')}" placeholder="${T('Kimin için? (ör. Ali)')}" value="${kac(s.kimin||'')}"></div></details></li>`).join('');
  const b=!sepet.length;$('.bosl').hidden=!b;$('.sepet ul').hidden=b;$('.sepet footer').style.display=b?'none':'';$('#cart-options').hidden=b;$('#sepet-temizle').hidden=b;if(b)$('#temizle-onay').hidden=true;$('.vg').textContent=S.vergi;cartOneri();sepetToplamYaz();
  if(focusKey&&dataset.j!==undefined&&sepet[+dataset.j]){const dst=$(`.sepet ul [data-j="${dataset.j}"][data-${focusKey}="${dataset[focusKey]}"]`);if(dst)dst.focus({preventScroll:true})}
  const sn=$('#servis-not');if(sn&&sn.value!==servisNot)sn.value=servisNot;
@@ -166,16 +166,17 @@ $('#onay').onclick=e=>{sepetToplamYaz();if(!navigator.onLine){e.preventDefault()
 const D=$('.sepet'),temizleOnay=$('#temizle-onay');$('#sepetac').onclick=()=>{sepetToplamYaz();D.showModal();$('#cart-scroll')?.scrollTo?.(0,0);$('.cart-scroll').scrollTop=0};$('#kapat').onclick=()=>D.close();D.onclick=e=>{if(e.target===D)D.close()};D.addEventListener('close',()=>{temizleOnay.hidden=true;cartAlertClear()});$('#cart-menu').onclick=()=>{D.close();$('#menu').scrollIntoView()};$('#sepet-temizle').onclick=()=>{temizleOnay.hidden=false;$('#temizle-hayir').focus()};$('#temizle-hayir').onclick=()=>{temizleOnay.hidden=true;$('#sepet-temizle').focus()};$('#temizle-evet').onclick=()=>{const before=cartSnapshot();before.clear=true;sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');temizleOnay.hidden=true;sepetYaz();$('#kapat').focus();bildirim(T('Sepet temizlendi.'),before)};window.addEventListener('online',sepetUyari);window.addEventListener('offline',sepetUyari);
 const duz=i=>kok(U[i])?{i,buz:1,tarif:0,cik:[],ekler:[]}:{i,boy:0,sut:sutYok(U[i])?S.sutler.length-1:0,buz:sutYok(U[i])?2:1,tat:2,ekler:[]};
 let filtre=typeof gorunum?.filter==='string'?gorunum.filter:'all';const aramaNorm=x=>String(x).toLocaleLowerCase('tr-TR').replaceAll('ı','i').normalize('NFD').replace(/\p{M}/gu,'').trim();
+const aramaMetin=(()=>{const h=[];return i=>{if(h[i])return h[i];const o=SO.urunler[i],oz=[o.ad,o.tur,o.aciklama,o.kategori,...(o.etiketler||[]),...(o.icinde||[]).flat()].filter(Boolean);return h[i]=aramaNorm([...oz,...oz.map(x=>EN[x]||x),...oz.map(CEVIR)].join(' '))}})();
 const suz=(k=filtre,q=$('#menu-ara')?.value||'')=>{
  const l=LI(),aranan=aramaNorm(q);let gorunen=0;
  $$('.kart').forEach((e,i)=>{
   const u=U[i],o=SO.urunler[i],grupUygun=l.includes(i);
   const katUygun=k==='all'?true:k==='fav'?favlar.includes(i):k==='cat:'+o.kategori;
-  const oz=[o.ad,o.tur,o.aciklama,o.kategori,...(o.etiketler||[]),...(o.icinde||[]).flat()].filter(Boolean);const metin=aramaNorm([...oz,...oz.map(x=>EN[x]||x)].join(' '));
-  e.hidden=!(grupUygun&&katUygun&&(!aranan||aranan.split(/\s+/).every(k=>metin.includes(k))));
+  
+  e.hidden=!(grupUygun&&katUygun&&ARAMA.uygun(q,o,aramaMetin(i)));
   if(!e.hidden)gorunen++;
  });
- const bos=$('#menu-bos');bos.textContent=T(k==='fav'&&!aranan?'Favori içecek bulunamadı.':'Aramanıza uygun içecek bulunamadı.');bos.hidden=gorunen>0;
+ const bos=$('#menu-bos');bos.textContent=T(k==='fav'&&!aranan?'Favori içecek bulunamadı.':'Aramanıza uygun içecek bulunamadı.');bos.hidden=gorunen>0;window.aramaDiger?.(k==='all'?q:'');
 };
 const szYaz=()=>{const l=LI(),kat=[['all',T('Hepsi')],['fav',T('Favorilerim')],...new Map(l.map(i=>['cat:'+SO.urunler[i].kategori,U[i].kategori]))];if(!kat.some(([k])=>k===filtre))filtre='all';$('.sz').innerHTML=kat.map(([k,a])=>`<button type="button" data-filter="${kac(k)}" aria-pressed="${k===filtre}">${kac(a)}</button>`).join('');suz(filtre)};
 if(typeof gorunum?.search==='string')$('#menu-ara').value=gorunum.search.slice(0,120);$('#menu-ara').addEventListener('input',()=>suz(filtre));
