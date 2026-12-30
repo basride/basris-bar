@@ -70,7 +70,7 @@ window.setupQuote=({$,E,plans,date,canView})=>{
   box.showModal();box.scrollTop=0;preview();
   const token=active;
   if(!pdf){
-   load??=import('./teklif-pdf.js?v=402');
+   load??=import('./teklif-pdf.js?v=403');
    load.then(mod=>{pdf=mod.build;if(active===token)preview()}).catch(()=>{load=null;if(active===token)message('PDF bileşeni yüklenemedi. Sayfayı yenileyin veya metni kopyalayın.')});
   }
  }
