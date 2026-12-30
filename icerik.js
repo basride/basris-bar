@@ -71,6 +71,8 @@ window.SITE={
   kokteyl:[['Ferah',['Aperol Spritz','Mojito','Blue Lagoon']],['Tatlı',['Piña Colada','Sex on the Beach']],['Kahveli',['Espresso Martini','White Russian']],['Ekşi',['Margarita','Blue Lagoon']],['Sert',['Negroni','Espresso Martini']]]},
  /* HAFTALIK ETKİNLİKLER: [gün (0 pazar … 6 cumartesi), saat, ad, açıklama, renk]. Tarihi site kendisi yazar */
  etkinlikler:[[5,'21:30','Canlı müzik','Akustik gitar ve vokal. Sahneye yakın masalar erken doluyor.','#ffb04a'],[6,'22:30','DJ gecesi','Funk, disko ve house. Dans pisti barın önünde.','#ff9fb8'],[0,'18:00','Dart turnuvası','İkişerli takımlar, kayıt ücretsiz. Kazanana bir atıştırmalık tabağı.','#8fd8ff']],
+ /* EVE DÖNÜŞ: anlaştığınız taksi durağının numarası. Boş kalırsa en yakın durak haritada açılır */
+ eve:{taksi:''},
  /* YILBAŞI GECESİ: 26 Aralık’ta kendiliğinden açılır, 2 Ocak sabahı kapanır. program: [saat, ne var]. İstemezseniz satırı silin. ÖRNEK program */
  yilbasi:{yazi:'Geceyi burada karşılayın. Sahneye yakın masalar erken doluyor.',program:[['21:00','Akustik başlangıç'],['23:00','DJ sahnede'],['00:00','Geri sayım ve ilk kadeh']]},
  /* MÜZİK KUTUSU: [saatten itibaren, ad, tarif, tempo]. Müziği site kendisi çalar, kayıt dosyası yoktur */

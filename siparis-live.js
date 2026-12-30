@@ -131,7 +131,7 @@
    tip.textContent=tr('Sipariş gönderiliyor…','Sending order…');
    const r=await B.rpc('bb_submit_order',body);if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r?.tracking_token||''))throw Error('UNKNOWN');
    try{window.BB.session.setItem('bb-last',r.tracking_token);window.BB.session.setItem('bb-last-table',String(t.n))}catch{}
-   setPending(null);window.sonKaydet?.(sepet);sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');sepetYaz();location.href=B.link('takip.html')+'#'+r.tracking_token
+   setPending(null);window.sonKaydet?.(sepet);window.Gece?.icki(sepet);sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');sepetYaz();location.href=B.link('takip.html')+'#'+r.tracking_token
   }catch(err){if(definite.has(err.message))setPending(null);setBusy(false);tip.textContent=definite.has(err.message)?msg(err):tr('Sipariş sonucunu doğrulayamadık. Aynı sepetle tekrar deneyin; sipariş numarası korunuyor.','Order confirmation failed. Retry with the same cart; the order ID is retained.');return}
   finally{if(busy)setBusy(false)}
  },true);
