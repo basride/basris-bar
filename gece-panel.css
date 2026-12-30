@@ -4,3 +4,8 @@
 .sil{background:none!important;border-color:transparent!important;color:var(--red)!important}.yar-liste li{align-items:center;gap:10px}.yar-liste li span{flex:1;min-width:0;overflow-wrap:anywhere}
 .tv-adim{padding-left:20px;line-height:1.9}.tv-adres{padding:13px 15px;border-radius:12px;border:1px solid var(--line);overflow-wrap:anywhere;user-select:all}
 .not-liste p{font-size:15px}.not-liste small{font-size:13px}.gece-dialog a.button{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--gold);color:#251d16;font-weight:700;text-decoration:none}
+/* açılış ve kapanış listesi, duyuru */
+.kl-bol{margin-top:20px}.kl-bol h3 span{font-weight:400}.kl-cubuk{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0 4px}.kl-cubuk i{display:block;height:100%;border-radius:9px;background:var(--green)}
+.kl-liste{list-style:none;margin:0;padding:0}.kl-liste li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.gece-dialog .kl-liste label,.kl-liste label{flex:1;min-width:0;display:flex;align-items:center;gap:13px;min-height:52px;padding:8px 0;cursor:pointer;font-weight:500;font-size:16px;margin:0}.kl-liste input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--green)}.kl-liste label>span{min-width:0;overflow-wrap:anywhere;line-height:1.35}.kl-liste small{display:block;font-size:13px;color:var(--muted);font-weight:400}.kl-liste .bitti label>span{color:var(--muted)}
+.gece-dialog .kl-ekle{display:flex;gap:9px;margin:12px 0 0}.kl-ekle input{flex:1;min-width:0;font-size:16px}
+.dy-hazir{display:flex;flex-wrap:wrap;gap:8px}.dy-hazir button{font-size:14px;font-weight:500}

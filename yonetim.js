@@ -900,5 +900,5 @@ $('promo-pairs').onclick=async e=>{const b=e.target.closest('button');if(!b||!pr
 
 // v3.7: kapanış özeti ve yarına hazırlık (gun-sonu.js)
 nightTools=window.setupNightTools?.({$,E,rpc,notice,time,epoch:()=>epoch});
-dayTools=window.setupDayTools?.({$,E,rpc,num,money:billMoney,isoDay,daysBefore,notice,go,friendly,epoch:()=>epoch,state:()=>({session,products,settings,bills,orders,requests}),can:id=>platform.canOpen(id)});
+dayTools=window.setupDayTools?.({$,E,rpc,num,money:billMoney,isoDay,daysBefore,notice,go,friendly,liste:k=>nightTools?.liste(k),epoch:()=>epoch,state:()=>({session,products,settings,bills,orders,requests}),can:id=>platform.canOpen(id)});
 })();

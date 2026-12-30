@@ -1,12 +1,12 @@
 /* Kapanış özeti ve yarına hazırlık. Yeni kayıt oluşturmaz; var olan rapor, analiz ve stok bilgisini tek ekranda toplar.
    Akıllı analiz paketi olmayan işletmede temel raporla, stok paketi olmayan işletmede malzeme listesi olmadan çalışır. */
-window.setupDayTools=({$,E,rpc,num,money,isoDay,daysBefore,notice,go,epoch,state,can})=>{
+window.setupDayTools=({$,E,rpc,num,money,isoDay,daysBefore,notice,go,epoch,state,can,liste})=>{
  const GUN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],n0=x=>Number(x)||0;
  const wd=d=>new Date(d+'T12:00:00Z').getUTCDay(),kisa=d=>d.slice(8,10)+'.'+d.slice(5,7);
  const saat=()=>+new Date().toLocaleString('en-GB',{timeZone:'Europe/Istanbul',hour:'2-digit',hour12:false}).slice(0,2)%24;
  const box=document.createElement('dialog');box.id='gun-dialog';box.className='gun-dialog';box.setAttribute('aria-labelledby','gun-baslik');document.body.append(box);
  let seq=0;
- box.addEventListener('close',()=>{seq++;box.replaceChildren()});box.addEventListener('click',e=>{if(e.target===box||e.target.closest('[data-gun-kapat]'))box.close();const g=e.target.closest('[data-gun-git]');if(g){box.close();go(g.dataset.gunGit)}});
+ box.addEventListener('close',()=>{seq++;box.replaceChildren()});box.addEventListener('click',e=>{if(e.target===box||e.target.closest('[data-gun-kapat]'))box.close();const g=e.target.closest('[data-gun-git]');if(g){box.close();if(g.dataset.gunGit==='liste')liste('close');else go(g.dataset.gunGit)}});
  const cerceve=(b,alt,ic)=>{box.innerHTML='<div class="gun-bas"><div><h2 id="gun-baslik">'+E(b)+'</h2><p class="muted">'+alt+'</p></div><button type="button" data-gun-kapat aria-label="Kapat">×</button></div>'+ic};
  const sayi=(k,v,alt='',c='')=>'<div class="gun-sayi '+c+'"><small>'+E(k)+'</small><strong>'+E(v)+'</strong>'+(alt?'<span>'+E(alt)+'</span>':'')+'</div>';
  const satir=(a,b,c='')=>'<li class="'+c+'"><span>'+a+'</span><b>'+E(b)+'</b></li>';
@@ -28,11 +28,11 @@ window.setupDayTools=({$,E,rpc,num,money,isoDay,daysBefore,notice,go,epoch,state
   if(!box.open)box.showModal();
   box.querySelectorAll('[data-gun-donem]').forEach(x=>x.onclick=()=>kapat(x.dataset.gunDonem));
   try{
-   const [d,o,inv]=await Promise.all([donem(a,b),a===b?donem(daysBefore(a,7),daysBefore(b,7)).catch(()=>null):null,stok()]);
+   const [d,o,inv,kl]=await Promise.all([donem(a,b),a===b?donem(daysBefore(a,7),daysBefore(b,7)).catch(()=>null):null,stok(),hangi==='dun'?null:rpc('bb_checklist',{op:'list',data:{}}).catch(()=>null)]);
    if(my!==seq||ep!==epoch())return;
-   const s=state(),biten=s.products.filter(p=>!p.archived&&p.available===false).map(p=>p.name),acik=s.bills?.open||[],bekleyen=s.orders.length,az=(inv?.materials||[]).filter(m=>+m.qty<=+m.low_qty).sort((x,y)=>+x.qty-+y.qty);
+   const klEksik=(kl?.items||[]).filter(x=>x.kind==='close'&&!x.done_at).length;const s=state(),biten=s.products.filter(p=>!p.archived&&p.available===false).map(p=>p.name),acik=s.bills?.open||[],bekleyen=s.orders.length,az=(inv?.materials||[]).filter(m=>+m.qty<=+m.low_qty).sort((x,y)=>+x.qty-+y.qty);
    const en=d.urun.filter(p=>p.adet>0).sort((x,y)=>y.adet-x.adet||y.tutar-x.tutar).slice(0,5),fark=o&&o.ciro>0?Math.round((d.ciro/o.ciro-1)*100):null;
-   const uyari=[...(bekleyen?[[num(bekleyen)+' sipariş hâlâ açık','orders']]:[]),...(acik.length?[[num(acik.length)+' masanın hesabı kapanmadı · kalan '+money(acik.reduce((t,x)=>t+n0(x.due),0)),'tables']]:[])];
+   const uyari=[...(bekleyen?[[num(bekleyen)+' sipariş hâlâ açık','orders']]:[]),...(acik.length?[[num(acik.length)+' masanın hesabı kapanmadı · kalan '+money(acik.reduce((t,x)=>t+n0(x.due),0)),'tables']]:[]),...(klEksik?[['Kapanış listesinde '+num(klEksik)+' madde işaretlenmedi','liste']]:[])];
    const govde='<div class="gun-ciro"><small>Servis edilen satış</small><strong>'+E(money(d.ciro))+'</strong>'+(fark===null?'':'<span class="'+(fark>=0?'green':'red')+'">Geçen '+E(GUN[wd(a)].toLocaleLowerCase('tr'))+' gününe göre %'+Math.abs(fark)+(fark>=0?' fazla':' az')+'</span>')+'</div>'
     +'<div class="gun-izgara">'+sayi('Servis edilen',num(d.servis)+' sipariş')+sayi('Ortalama sipariş',money(d.servis?Math.round(d.ciro/d.servis):0))+(d.tam?sayi('Nakit',money(d.nakit))+sayi('Kart',money(d.kart))+sayi('Satılan ürün',num(d.adet)+' adet')+sayi('İptal',num(d.iptal),'',d.iptal?'red':''):sayi('Alınan',num(d.alinan)+' sipariş'))+'</div>'
     +(uyari.length?'<div class="gun-uyari"><b>Kapatmadan önce</b>'+uyari.map(([t,g])=>'<button type="button" data-gun-git="'+g+'">'+E(t)+' →</button>').join('')+'</div>':'')
