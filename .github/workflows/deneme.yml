@@ -1,0 +1,9 @@
+name: makine denemesi
+on: {push: {branches: [yayin-deneme]}}
+permissions: {contents: read}
+jobs:
+  d:
+    strategy: {fail-fast: false, matrix: {m: [ubuntu-latest, ubuntu-22.04, ubuntu-24.04-arm, windows-latest]}}
+    runs-on: ${{ matrix.m }}
+    timeout-minutes: 3
+    steps: [{run: "echo tamam"}]
