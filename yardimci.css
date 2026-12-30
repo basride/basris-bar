@@ -1,0 +1,16 @@
+/* Dil listesi, geçen seferki sipariş, büyük yazı, sesli okuma */
+.dilm{position:relative;flex:none}.dilm summary{list-style:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1.5px solid currentColor;border-radius:99px;font-size:14px;font-weight:700;cursor:pointer}.dilm summary::-webkit-details-marker{display:none}
+.dilm div{position:absolute;right:0;top:calc(100% + 8px);z-index:60;display:grid;min-width:150px;padding:6px;border-radius:16px;background:#fff;color:#1c1410;box-shadow:0 14px 34px #0006}
+.dilm button{min-height:44px;padding:0 14px;border-radius:11px;font-size:16px;font-weight:600;text-align:start}.dilm button:hover{background:#0000000f}.dilm [aria-pressed=true]{background:#1c1410;color:#fff}.dilm [aria-pressed=true]:hover{background:#1c1410}
+.gecen{display:flex;align-items:center;gap:18px;padding:14px 18px;margin-bottom:22px;border-radius:22px;background:#1c1410;color:#fff6e6}.gecen[hidden],.gecen.gizli,.gecen-bos[hidden],.arama-diger[hidden]{display:none}
+.gecen-r{display:flex;flex:none}.gecen-r img{width:46px;height:58px;object-fit:contain;margin-right:-10px}.gecen-r img.yiy{height:46px;object-fit:cover;border-radius:12px;margin-right:4px;align-self:center}.gecen-y{flex:1;min-width:0}.gecen p{margin:0;font-size:17px;line-height:1.4}.gecen small{font-size:14px;opacity:.85}
+.gecen .dg{flex:none;background:#ffd76a;color:#1c1410}.gecen-bos{margin-top:10px}.arama-diger{margin:4px 0 26px}
+.mv-tools .mv-buyuk[aria-pressed=true],.mv-tools .mv-ses[aria-pressed=true]{background:var(--mv-key);color:var(--mv-ink);border-color:transparent}
+.kart.okunuyor{outline:4px solid #f4b63f;outline-offset:5px}
+/* büyük yazı: vitrin dışındaki her bölüm birlikte büyür */
+.buyukyazi :is(#menu,.atis,#oneri,#etkinlik,#icinde,#hikaye,#bilgi,.promo-menu)>.ic{zoom:1.22}.buyukyazi .sepet .cart-scroll,.buyukyazi .sepet footer{zoom:1.16}.buyukyazi .vitrin .bilgi p,.buyukyazi .vitrin .panel{font-size:115%}.buyukyazi #site-nav{font-size:112%}
+/* Rusça ve Arapça: büyük başlık yazısında bu harfler yok */
+html[lang=ru]{--dev:Anton,Oswald,Impact,'Arial Narrow',sans-serif}html[lang=ar]{--dev:Anton,Cairo,Tahoma,sans-serif}
+html[lang=ar] :is(p,h1,h2,h3,li,dt,dd,small,summary,label,legend,button,a,b,span){unicode-bidi:plaintext}html[lang=ar] :is(h1,h2,h3){line-height:1.35;letter-spacing:0}
+@media(max-width:1020px){.dilm summary{height:34px;padding:0 9px;font-size:13px}}
+@media(max-width:620px){.dilm summary svg{display:none}.dilm summary{height:30px}.dilm div{right:auto;left:50%;transform:translateX(-50%)}.gecen{flex-wrap:wrap;gap:12px}.gecen-y{flex-basis:55%}.gecen .dg{width:100%}.mv-tools button{flex:1 1 auto}}

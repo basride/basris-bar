@@ -1,5 +1,5 @@
 (()=>{
- const B=window.BB,isEN=()=>LANG==='en',tr=(a,b)=>isEN()?b:a,el=document.querySelector('#onay'),dialog=document.querySelector('.sepet');
+ const B=window.BB,isEN=()=>LANG==='en',tr=(a,b)=>isEN()?EKD(b):a,el=document.querySelector('#onay'),dialog=document.querySelector('.sepet');
  const tip=document.createElement('p');tip.className='live-order-tip';tip.setAttribute('role','status');el.before(tip);
  const last=document.createElement('a');last.className='live-order-link';last.hidden=true;last.textContent=tr('Son siparişimi takip et','Track my last order');el.after(last);
  const quick=document.createElement('a');quick.hidden=true;quick.style.cssText='color:inherit;font-weight:800;white-space:nowrap;text-decoration:underline;padding:6px 2px';document.querySelector('.isletme-satiri').append(quick);let busy=false,memoryPending=null;const token=()=>B.token&&B.token.n===masa?B.token:null;
@@ -131,7 +131,7 @@
    tip.textContent=tr('Sipariş gönderiliyor…','Sending order…');
    const r=await B.rpc('bb_submit_order',body);if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r?.tracking_token||''))throw Error('UNKNOWN');
    try{window.BB.session.setItem('bb-last',r.tracking_token);window.BB.session.setItem('bb-last-table',String(t.n))}catch{}
-   setPending(null);sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');sepetYaz();location.href=B.link('takip.html')+'#'+r.tracking_token
+   setPending(null);window.sonKaydet?.(sepet);sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');sepetYaz();location.href=B.link('takip.html')+'#'+r.tracking_token
   }catch(err){if(definite.has(err.message))setPending(null);setBusy(false);tip.textContent=definite.has(err.message)?msg(err):tr('Sipariş sonucunu doğrulayamadık. Aynı sepetle tekrar deneyin; sipariş numarası korunuyor.','Order confirmation failed. Retry with the same cart; the order ID is retained.');return}
   finally{if(busy)setBusy(false)}
  },true);

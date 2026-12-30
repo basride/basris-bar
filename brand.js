@@ -79,7 +79,7 @@
   if(!menu)return;
   const p=record?.profile;
   if(!p)return;
-  const en=document.documentElement.lang==='en',box=q('#brand-contact');
+  const en=document.documentElement.lang!=='tr',box=q('#brand-contact');
   box.hidden=false;box.replaceChildren();
   const h=document.createElement('h3'),lead=document.createElement('p'),links=document.createElement('div');
   h.textContent=p.name;lead.textContent=p.slogan;box.append(h,lead,links);
