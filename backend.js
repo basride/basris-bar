@@ -102,7 +102,7 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
    }catch{}
    try{if(valid)window.BB.session.setItem('bb-table',JSON.stringify(B.token));else window.BB.session.removeItem('bb-table')}catch{}
    p.delete('k');try{history.replaceState(null,'',location.pathname+(p.size?'?'+p:'')+location.hash)}catch{}
-  }else try{const saved=JSON.parse(window.BB.session.getItem('bb-table')||'null');if(validNumber(saved?.n)&&validKey(saved?.k)&&(!p.has('masa')||saved.n===n))B.token=saved}catch{}
+  }else try{const saved=JSON.parse(window.BB.session.getItem('bb-table')||'null');if(validNumber(saved?.n)&&validKey(saved?.k)){B.token=saved;/* Adresteki numara elle değişse de okutulan masa geçerli kalır */if(p.has('masa')&&saved.n!==n){p.set('masa',saved.n);history.replaceState(null,'',location.pathname+'?'+p+location.hash)}}}catch{}
   try {
    const tamam=await B.refreshPromo();await ozellik;if(!tamam)throw Error('OFFLINE');
    applyInitial(B.promo.products,B.promo.settings);
