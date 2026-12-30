@@ -13,3 +13,6 @@
 @media(max-width:1020px){.yb-hap{position:relative;left:auto;bottom:auto;grid-column:1/-1;justify-self:start;margin-top:22px}}
 @media(max-width:820px){.yb-kart{grid-template-columns:minmax(0,1fr)}.yb-yil{text-align:left}}
 @media(max-width:620px){.yb-hap{display:flex;justify-content:center;flex-wrap:wrap;padding:13px 16px}.yb-say{gap:7px}.yb-say div{border-radius:16px;padding:12px 2px}.yb-say span{font-size:13px}.yb-kart .etk-butonlar .dg{flex:1;white-space:normal;text-align:center}}
+
+/* Orta genişlikte hap, bardak seçicinin üstüne binmesin */
+@media(min-width:1021px) and (max-width:1340px){.yb-hap i{display:none}}
