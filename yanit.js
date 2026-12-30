@@ -43,7 +43,7 @@
   try{
    if(op==='pdf'){
     if(!data)return;
-    const {build}=await import('./teklif-pdf.js?v=400');
+    const {build}=await import('./teklif-pdf.js?v=401');
     const file=new Blob([build(data,brand,plans,features,date)],{type:'application/pdf'});
     const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=brand.name+'-'+data.code+'.pdf';
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
