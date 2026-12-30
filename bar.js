@@ -35,7 +35,7 @@ function saatYaz(){
   etkinlikYaz();ustOlc();
 }
 $('button',UB).onclick=()=>{ubKapali=UB.classList.contains('az')?'az':'f';saatYaz()};addEventListener('resize',saatYaz);
-function saatListYaz(){$('.st2').innerHTML=[['Her gün',S.saat.acilis+' – '+S.saat.kapanis],['Mutfak son sipariş',S.saat.mutfak],['Bar son sipariş',S.saat.bar],...(S.firsat?[['Happy Hour',`${S.firsat.bas} – ${S.firsat.bit} (%${S.firsat.oran})`]]:[])].map(([a,b])=>`<dt>${kac(T(a))}</dt><dd>${nk(b)}</dd>`).join('')}saatListYaz();
+function saatListYaz(){$('.st2').innerHTML=[['Her gün',S.saat.acilis+' – '+S.saat.kapanis],['Mutfak son sipariş',S.saat.mutfak],['Bar son sipariş',S.saat.bar],...(S.firsat?.oran?[['Happy Hour',`${S.firsat.bas} – ${S.firsat.bit} (%${S.firsat.oran})`]]:[])].map(([a,b])=>`<dt>${kac(T(a))}</dt><dd>${nk(b)}</dd>`).join('')}saatListYaz();
 /* ---- akşam sırası: kokteyl ve atıştırmalıklar üste, kahveler alta ---- */
 function aksamSirala(v){document.body.classList.toggle('aksam',v);$('#maksam').setAttribute('aria-pressed',v);const m=$('#menu'),a=$('.atis');if(a)v?m.before(a):m.after(a);const k=S.gruplar.findIndex(g=>g[0]===S.yasSor);if(v?k>0:k===0){S.gruplar=S.gruplar.slice().reverse();grYaz()}}
 $('#maksam').onclick=()=>{aksamEl=!document.body.classList.contains('aksam');aksamSirala(aksamEl);$('#maksam').scrollIntoView({block:'center'})};
@@ -45,7 +45,7 @@ const SD=$('#msade'),sadeYaz=v=>{document.body.classList.toggle('sade',v);SD.set
 const KP=$('.kartp');
 function kartYaz(){
  const satir=(ad,fiyat,detay='')=>`<li><span><strong>${kac(ad)}</strong>${detay?'<small>'+kac(detay)+'</small>':''}</span><b>${kac(fiyat)}</b></li>`;
- const icecek=LI().map(i=>{const u=U[i];return satir(u.ad,lira(u.fiyat),kok(u)?T('Alkolsüz')+' '+lira(S.alkolsuzKokteyl):S.boylar.map(b=>b[0]+' '+lira(u.fiyat+b[1])).join(' · '))}).join('');
+ const icecek=LI().map(i=>{const u=U[i];return satir(u.ad,lira(u.fiyat),kok(u)?T('Alkolsüz')+' '+lira(S.alkolsuzKokteyl):sade(u)?'':S.boylar.map(b=>b[0]+' '+lira(u.fiyat+b[1])).join(' · '))}).join('');
  const atis=S.atistirma.filter((a,i)=>!BB.products["a"+i]?.archived).map(a=>satir(a[0],lira(a[2]))).join('');
  $('div',KP).innerHTML=`<section class="canli-menu"><img class="canli-logo" src="${S.logoKucuk||S.logo}" alt="${kac(S.marka)}"><h2>${kac(T('Menü kartı'))}</h2><h3>${kac(S.gruplar.find(g=>g[0]===G)[1])}</h3><ul>${icecek}</ul><h3>${T('Atıştırmalıklar')}</h3><ul>${atis}</ul><p>${kac(S.vergi)}${PARA==='TRY'?'':' · '+kac(T('Döviz fiyatları sabit kur üzerinden hesaplanır.'))}</p></section>`;
 }
@@ -101,7 +101,7 @@ function fiyatlariYenile() {
     if (fl) {
       fl.innerHTML = kok(u)
         ? `${T('Alkolsüz')} <b>${lira(S.alkolsuzKokteyl)}</b>`
-        : S.boylar.map(b => `<span>${kac(b[0])} <b>${lira(u.fiyat + b[1])}</b></span>`).join('');
+        : sade(u) ? '' : S.boylar.map(b => `<span>${kac(b[0])} <b>${lira(u.fiyat + b[1])}</b></span>`).join('');
     }
   });
   if (typeof akYaz === 'function') akYaz();

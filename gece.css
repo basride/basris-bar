@@ -17,3 +17,11 @@
 .su-kart{border-color:#5fb3e680;background:linear-gradient(135deg,#17374f,#1c2536)}.su-kart h2,.eve-kart h2{font-size:21px}.su-kart p,.eve-kart p{color:#d5e6f2;line-height:1.5;margin:7px 0 14px}.su-dugme{display:flex;flex-wrap:wrap;gap:9px}.su-dugme .main{background:#8fd8ff;color:#0c2438}.su-dugme .secondary{color:#d5e6f2;border-color:#8fb6cf70}
 .eve-kart{background:linear-gradient(135deg,#1b2747,#1c1925)}
 .gece-ib{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}.gece-ib .dg:disabled{opacity:.7}
+/* Panelden kapatılan özellikler */
+.oz-yok-eve :is(.gece-eve,.gece-kose>button,#eve-kart),.oz-yok-su #su-kart,.oz-yok-istek :is(.hizli-bas,.hizli,.gece-ib),.oz-yok-yarisma .gece-hap.yarisma,.oz-yok-gecen :is(.gecen,.gecen-bos),.oz-yok-okuma :is(.mv-buyuk,.mv-ses),.oz-yok-diller .dilm,.oz-yok-para .para,.oz-yok-paylas :is(.paylas-btn,.bag-btn),.oz-yok-muzik .mk,.oz-yok-yilbasi :is(.yb-kart,.yb-hap),.oz-yok-barmen .bs{display:none!important}
+.pay-satir{display:flex;gap:8px;width:100%;margin-top:12px}.kart .pay-satir .paylas-btn{flex:1;width:auto;margin:0;padding:0 8px;min-height:42px}
+.tum-liste{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:4px 18px;margin-block:26px;padding:16px 22px;border-radius:20px;background:#0000008c;color:#fff;font-size:15px;box-sizing:border-box;width:calc(100% - 2*var(--yan,20px));max-width:1180px}.tum-liste a{color:inherit;opacity:.85;min-height:34px;display:inline-flex;align-items:center}[data-custom-name] .tum-liste{display:none}
+.ornek-serit{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:20px var(--yan,24px);background:var(--koyu);color:#fff}.ornek-serit p{margin:0}.ornek-serit a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:#fff;color:#1c1410;font-weight:700;text-decoration:none}
+@media(min-width:1021px){.gece-kose{left:auto;right:18px}}.dg.bs{white-space:normal;height:auto;max-width:100%;text-align:start}.para button{min-width:30px;height:34px}@media(max-width:620px){.para button{min-width:27px;height:32px}}
+@media(max-width:900px){footer.alt{padding-bottom:74px}}@media(min-width:901px){footer.alt{padding-bottom:64px}}
+@media(max-width:380px){html{overflow-x:clip}main,footer.alt{overflow-x:clip}}

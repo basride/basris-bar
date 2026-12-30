@@ -42,7 +42,7 @@
     el.textContent=tr('Bağlantı bekleniyor…','Waiting for connection…')
    }
    el.setAttribute('aria-disabled',String(!navigator.onLine||busy||!!mismatch||(!pending&&B.ready&&B.promoReady&&!B.settings.orders_enabled)));
-  }else if(!S.whatsapp){el.hidden=true;tip.textContent=BBBrand.live?tr('Sipariş için masanızdaki QR kodu okutun.','Scan your table QR code to order.'):tr('İletişim bilgisi doğrulanamadı. Menüyü yenileyin.','Contact unavailable. Reload the menu.')}else{el.innerHTML=original;el.target='_blank';el.removeAttribute('aria-disabled');tip.textContent=tr('Canlı sipariş için masanızın özel bağlantısını kullanın.','Use your table’s special link for live orders.')}
+  }else if(B.ornek){el.textContent='Örnek siparişi gönder →';el.href='#';el.removeAttribute('target');tip.textContent='Bu bir örnek menü. Sipariş kimseye gitmez.'}else if(!S.whatsapp){el.hidden=true;tip.textContent=BBBrand.live?tr('Sipariş için masanızdaki QR kodu okutun.','Scan your table QR code to order.'):tr('İletişim bilgisi doğrulanamadı. Menüyü yenileyin.','Contact unavailable. Reload the menu.')}else{el.innerHTML=original;el.target='_blank';el.removeAttribute('aria-disabled');tip.textContent=tr('Canlı sipariş için masanızın özel bağlantısını kullanın.','Use your table’s special link for live orders.')}
   try{const k=window.BB.session.getItem('bb-last'),n=window.BB.session.getItem('bb-last-table'),ok=!!(t&&String(t.n)===n&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(k||''));last.hidden=quick.hidden=!ok;if(ok){last.href=quick.href=B.link('takip.html')+'#'+k;last.textContent=tr('Son siparişimi takip et','Track my last order');quick.textContent=tr('Masam','My table')}}catch{}
  }
  function setBusy(v){busy=v;dialog.setAttribute('aria-busy',String(v));restore.disabled=v;for(const x of dialog.querySelectorAll('header,.cart-scroll,#temizle-onay,#cart-alert'))x.inert=v;sync();if(v)el.focus({preventScroll:true})}
@@ -109,6 +109,7 @@
  const msg=e=>({OPTIONS_CHANGED:tr('Ekstra seçenekler değişti. Menüyü yenileyin.','Extras changed. Refresh the menu.'),INVALID_TABLE:tr('Masa bağlantısı geçersiz. Yeni bağlantı isteyin.','Invalid table link. Ask for a new link.'),ORDERS_DISABLED:tr('Canlı siparişler kapalı.','Live orders are disabled.'),CLOSED:tr('Sipariş saati dışında.','Ordering hours have ended.'),UNAVAILABLE:tr('Bir ürün stokta yok. Menüyü yenileyin.','An item is unavailable. Refresh the menu.'),PRICE_CHANGED:tr('Fiyat veya indirim değişti. Menüyü yenileyin.','Price or discount changed. Refresh the menu.'),RATE_LIMIT:tr('Çok sayıda sipariş verildi. Biraz bekleyin.','Too many orders. Please wait.'),INVALID_ORDER:tr('Sipariş bilgileri geçersiz. Sepeti kontrol edin.','Check your order details.')})[e.message]||tr('Sipariş doğrulanamadı. Sepetiniz duruyor; yeniden deneyin.','Order not confirmed. Your cart is saved; try again.');
  const definite=new Set(['OPTIONS_CHANGED','INVALID_TABLE','ORDERS_DISABLED','CLOSED','UNAVAILABLE','PRICE_CHANGED','RATE_LIMIT','INVALID_ORDER']);
  el.addEventListener('click',async e=>{
+  if(B.ornek){e.preventDefault();e.stopImmediatePropagation();if(sepet.length){sepet=[];sepetYaz();dialog.close();bildirim('Örnek sipariş tamamlandı. Gerçek menüde ekip bunu panelde görür.')}return}
   const t=token();
   if(sepet.some(s=>s.reviewExtras)&&!pendingFor(t)){e.preventDefault();e.stopImmediatePropagation();tip.textContent=reviewText();return}
   if(!t)return;e.preventDefault();e.stopImmediatePropagation();if(busy||!sepet.length)return;if(!navigator.onLine){networkState(false);sync();return}
@@ -132,7 +133,7 @@
    const r=await B.rpc('bb_submit_order',body);if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r?.tracking_token||''))throw Error('UNKNOWN');
    try{window.BB.session.setItem('bb-last',r.tracking_token);window.BB.session.setItem('bb-last-table',String(t.n))}catch{}
    setPending(null);window.sonKaydet?.(sepet);window.Gece?.icki(sepet);sepet=[];servisNot='';odemeTip='';sakla('bar-snot','');sakla('bar-odeme','');sepetYaz();location.href=B.link('takip.html')+'#'+r.tracking_token
-  }catch(err){if(definite.has(err.message))setPending(null);setBusy(false);tip.textContent=definite.has(err.message)?msg(err):tr('Sipariş sonucunu doğrulayamadık. Aynı sepetle tekrar deneyin; sipariş numarası korunuyor.','Order confirmation failed. Retry with the same cart; the order ID is retained.');return}
+  }catch(err){if(!definite.has(err.message))B.bildir('order',err.name==='AbortError'?'Sunucu zamanında cevap vermedi':err.message);if(definite.has(err.message))setPending(null);setBusy(false);tip.textContent=definite.has(err.message)?msg(err):tr('Sipariş sonucunu doğrulayamadık. Aynı sepetle tekrar deneyin; sipariş numarası korunuyor.','Order confirmation failed. Retry with the same cart; the order ID is retained.');return}
   finally{if(busy)setBusy(false)}
  },true);
 })();

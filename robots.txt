@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /*yonetim.html
+Disallow: /*personel.html
+Sitemap: https://basride.github.io/basris-bar/sitemap.xml

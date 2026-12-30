@@ -79,7 +79,18 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
   s.saat={acilis:c.opening.slice(0,5),kapanis:c.closing.slice(0,5),mutfak:c.kitchen_cutoff.slice(0,5),bar:c.bar_cutoff.slice(0,5)};
   s.alkolsuzKokteyl=c.virgin_price;s.firsat={bas:c.happy_start.slice(0,5),bit:c.happy_end.slice(0,5),oran:c.happy_rate,yazi:'Happy Hour: '+c.happy_end.slice(0,5)+'’ye kadar alkolsüz içeceklerde %'+c.happy_rate+' indirim'};B.ready=true;
  }
+ /* Panelden kapatılan özellikler. Son bilinen hâl hemen uygulanır, güncel hâl arkadan gelir. */
+ const kapaliYaz=l=>{B.kapali=new Set(l);const c=document.documentElement.classList;for(const x of [...c])if(x.startsWith('oz-yok-'))c.remove(x);for(const x of l)if(/^[a-z]+$/.test(x))c.add('oz-yok-'+x)};
+ B.acik=k=>!B.kapali.has(k);B.kapali=new Set();try{const l=JSON.parse(B.local.getItem('bb-oz')||'[]');if(Array.isArray(l))kapaliYaz(l)}catch{}
+ B.ozellikler=async()=>{try{const l=await B.rest('rpc/bb_features',{method:'POST',body:{},timeout:3500});if(Array.isArray(l)){kapaliYaz(l);try{B.local.setItem('bb-oz',JSON.stringify(l))}catch{}}}catch{}return B.kapali};
+ /* Uyarı sistemi: sayfa hatası ya da gitmeyen sipariş panele yazılır. Kimlik, masa ve sipariş içeriği gönderilmez. */
+ const bildirilen=new Set(),yerel=/^(localhost|127\.|\[::1)/.test(location.hostname);
+ B.bildir=(tur,detay)=>{const d=String(detay||'').slice(0,280),k=tur+d;if(yerel||B.tenant==='!'||B.ornek||!navigator.onLine||bildirilen.has(k)||bildirilen.size>=6)return;bildirilen.add(k);B.rpc('bb_report',{p_kind:tur,p_page:location.pathname.split('/').pop()||'index.html',p_detail:d}).catch(()=>{})};
+ const bizim=x=>!x||x.startsWith(location.origin);
+ addEventListener('error',e=>{if(e.message&&!/^Script error|ResizeObserver/.test(e.message)&&bizim(e.filename))B.bildir('js',e.message+' · '+String(e.filename||'').split('/').pop().split('?')[0]+':'+(e.lineno||0))});
+ addEventListener('unhandledrejection',e=>{const m=e.reason?.message||String(e.reason||'');if(m&&!/abort|network|load failed|fetch|HTTP|NotAllowed/i.test(m+(e.reason?.name||'')))B.bildir('js',m)});
  B.init=async()=>{
+  const ozellik=B.ozellikler();
   const p=new URLSearchParams(location.search),n=p.get('masa'),k=p.get('k'),validNumber=x=>/^[1-9][0-9]{0,2}$/.test(x||''),validKey=x=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x||''),valid=validNumber(n)&&validKey(k);
   if(p.has('k')){
    if(valid)B.token={n,k};
@@ -93,7 +104,7 @@ window.BB_CONFIG={"url":"https://patyfnlzohfciaiwsyts.supabase.co","key":"sb_pub
    p.delete('k');try{history.replaceState(null,'',location.pathname+(p.size?'?'+p:'')+location.hash)}catch{}
   }else try{const saved=JSON.parse(window.BB.session.getItem('bb-table')||'null');if(validNumber(saved?.n)&&validKey(saved?.k)&&(!p.has('masa')||saved.n===n))B.token=saved}catch{}
   try {
-   if(!await B.refreshPromo())throw Error('OFFLINE');
+   const tamam=await B.refreshPromo();await ozellik;if(!tamam)throw Error('OFFLINE');
    applyInitial(B.promo.products,B.promo.settings);
    try{window.BB.local.setItem('bb-menu-v25',JSON.stringify({products:B.promo.products,settings:B.promo.settings}))}catch{}
   }catch(e){

@@ -55,15 +55,15 @@
 
  /* ---- su hatırlatması: 6 saat içinde en az 2 siparişte toplam 3 alkollü içki olunca, her siparişten sonra bir kez ---- */
  const GECE='bar-gece',alti=6*36e5,kayit=()=>{const a=yerel(GECE);return Array.isArray(a)?a.filter(x=>x&&Date.now()-x.t<alti&&x.n>0):[]};
- const suGerek=()=>{const a=kayit(),son=a.at(-1);return a.length>1&&a.reduce((s,x)=>s+x.n,0)>=3&&!son.su};
+ const suGerek=()=>{if(!B.acik('su'))return false;const a=kayit(),son=a.at(-1);return a.length>1&&a.reduce((s,x)=>s+x.n,0)>=3&&!son.su};
  const suTamam=()=>{const a=kayit();if(a.length){a.at(-1).su=1;yerel(GECE,a)}};
  window.Gece={eveAc,gec,iste,suGerek,suTamam,
-  icki(satirlar){const n=satirlar.reduce((x,s)=>x+(s.i!==undefined&&site.urunler[s.i]?.grup==='kokteyl'&&!s.tarif?+s.n||1:0),0);if(n)yerel(GECE,[...kayit(),{t:Date.now(),n}].slice(-20))}};
+  icki(satirlar){if(!B.acik('su'))return;const n=satirlar.reduce((x,s)=>x+(s.i!==undefined&&site.urunler[s.i]?.grup==='kokteyl'&&!s.tarif?+s.n||1:0),0);if(n)yerel(GECE,[...kayit(),{t:Date.now(),n}].slice(-20))}};
 
  /* ---- yarışma çağrısı: yalnız masadaki kodu okutanlara ---- */
  const masa=()=>{try{const m=JSON.parse(oturum('bb-table')||'null');return UU.test(m?.k||'')?m:null}catch{return null}};
  const hap=document.createElement('a');hap.className='gece-hap yarisma';hap.href=B.link('yarisma.html');hap.hidden=true;
- async function bak(){if(document.hidden||!navigator.onLine||!masa())return;try{const s=await B.rpc('bb_quiz',{op:'state',data:{}});hap.hidden=!s||s.phase==='done';hap.textContent=t(s?.phase==='lobby'?'Yarışmaya katıl':'Yarışma başladı')+' →'}catch{}}
+ async function bak(){if(document.hidden||!navigator.onLine||!masa()||!B.acik('yarisma'))return;try{const s=await B.rpc('bb_quiz',{op:'state',data:{}});hap.hidden=!s||s.phase==='done';hap.textContent=t(s?.phase==='lobby'?'Yarışmaya katıl':'Yarışma başladı')+' →'}catch{}}
 
  if(menude){
   const yer=document.body.appendChild(Object.assign(document.createElement('div'),{className:'gece-kose'})),ev=document.createElement('button');ev.type='button';ev.className='gece-hap';ev.textContent=t('Eve dönüş');ev.onclick=eveAc;yer.append(hap,ev);
@@ -71,7 +71,7 @@
   const ms=document.querySelector('.ms');
   if(ms){
    const e2=document.createElement('button');e2.type='button';e2.className='dg gece-eve';e2.textContent=t('Eve nasıl gidelim?');e2.onclick=eveAc;ms.append(e2);
-   if(takipKodu()){
+   if(takipKodu()&&B.acik('istek')){
     const p=ms.querySelector('p'),ib=ms.querySelector('.ib'),mn=ms.querySelector('.mn');p.textContent=t('Tek dokunuş yeter, masa numaranız kendiliğinden gider.');mn.hidden=true;ib.hidden=true;
     const d=document.createElement('div');d.className='gece-ib';d.innerHTML=[['waiter','Garson'],['napkin','Peçete'],['ice','Buz'],['water','Su'],['glass','Temiz bardak'],['ashtray','Küllük'],['bill','Hesabı iste']].map(([k,a])=>`<button type="button" class="dg" data-tur="${k}">${E(t(a))}</button>`).join('')+'<p class="gece-durum" role="status"></p>';ib.after(d);
     d.onclick=async e=>{const b=e.target.closest('[data-tur]');if(!b||b.disabled)return;const y=b.textContent,du=d.querySelector('.gece-durum');b.disabled=true;du.textContent='';try{await iste(b.dataset.tur);b.textContent=y+' · '+t('İletildi');setTimeout(()=>{b.textContent=y;b.disabled=false},60000)}catch{b.disabled=false;du.textContent=t('İletilemedi, yeniden deneyin.')}};
@@ -81,5 +81,6 @@
   document.querySelector('main')?.prepend(hap);
   const k=document.getElementById('eve-kart');if(k){k.querySelector('button').onclick=eveAc;const a=()=>k.hidden=!gec();a();setInterval(a,60000)}
  }
+ if(!menude)B.ozellikler();
  bak();setInterval(bak,30000);document.addEventListener('visibilitychange',bak);
 })();
